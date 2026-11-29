@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-11-28T02:27:45.586Z",
-  "snapshotDate": "2026-11-28",
+  "fetchedAt": "2026-11-29T01:00:36.012Z",
+  "snapshotDate": "2026-11-29",
   "asOf": "2026-11-03",
   "headline": {
     "source": "FiftyPlusOne",
@@ -428636,6 +428636,18 @@
         "subgroup": "All polls",
         "approve_estimate": 34,
         "approve_hi": 35.2,
+        "approve_lo": 32.7,
+        "disapprove_estimate": 62.3,
+        "disapprove_hi": 63.6,
+        "disapprove_lo": 61.1
+      },
+      {
+        "end_date": "2026-11-28",
+        "politician": "Donald Trump",
+        "polltype": "potus-approve",
+        "subgroup": "All polls",
+        "approve_estimate": 34,
+        "approve_hi": 35.3,
         "approve_lo": 32.7,
         "disapprove_estimate": 62.3,
         "disapprove_hi": 63.6,
