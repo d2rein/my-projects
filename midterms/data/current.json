@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-12-10T08:42:47.921Z",
-  "snapshotDate": "2026-12-10",
+  "fetchedAt": "2026-12-11T09:58:05.184Z",
+  "snapshotDate": "2026-12-11",
   "asOf": "2026-11-03",
   "headline": {
     "source": "FiftyPlusOne",
@@ -16336,7 +16336,7 @@
     }
   ],
   "ratings": {
-    "fetchedAt": "2026-12-10T08:42:47.920Z",
+    "fetchedAt": "2026-12-11T09:58:05.183Z",
     "sourceUrls": {
       "cookHouse": "https://www.cookpolitical.com/ratings/house-race-ratings",
       "cookSenate": "https://www.cookpolitical.com/ratings/senate-race-ratings",
@@ -427901,6 +427901,18 @@
         "disapprove_estimate": 62.1,
         "disapprove_hi": 63.1,
         "disapprove_lo": 61
+      },
+      {
+        "end_date": "2026-12-10",
+        "politician": "Donald Trump",
+        "polltype": "potus-approve",
+        "subgroup": "All polls",
+        "approve_estimate": 34.4,
+        "approve_hi": 35.4,
+        "approve_lo": 33.3,
+        "disapprove_estimate": 61.9,
+        "disapprove_hi": 63,
+        "disapprove_lo": 60.8
       }
     ]
   },
