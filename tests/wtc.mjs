@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import qualification from "../wtc-predictor/qualification.js";
-import { buildLiveData } from "../functions/api/wtc-live.js";
+import { buildLiveData, nextCheck, onRequestGet } from "../functions/api/wtc-live.js";
 
 globalThis.window = globalThis;
 await import("../wtc-predictor/data.js");
@@ -58,10 +58,33 @@ for (let seed = 0; seed < 12; seed++) {
   }
 }
 
+const fixture = { seriesActuals: { 21: {remainingDates: ["2026-12-21"]} } };
+assert.equal(nextCheck(fixture, "2026-12-01").slice(0,10), "2026-12-08");
+assert.equal(nextCheck(fixture, "2026-12-15").slice(0,10), "2026-12-19");
+assert.equal(nextCheck(fixture, "2026-12-19").slice(0,10), "2026-12-20");
+fixture.seriesActuals[21].remainingDates = [];
+assert.equal(nextCheck(fixture, "2026-12-19").slice(0,10), "2026-12-26");
+
 // Optionally pass a saved Wikipedia action=parse formatversion=2 response.
 if (process.argv[2]) {
   const html = JSON.parse(readFileSync(process.argv[2])).parse.text;
   const live = buildLiveData(html);
+  let saved = null, requests = 0;
+  const env = { POGO_TRACKER_KV: {
+    get: async () => saved,
+    put: async (_, value) => { saved = JSON.parse(value); }
+  }};
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {
+    requests++;
+    return Response.json({parse: {text: html}});
+  };
+  for (let i = 0; i < 10; i++) {
+    const result = await (await onRequestGet({env})).json();
+    assert.equal(result.liveDataAvailable, true);
+  }
+  assert.equal(requests, 1);
+  globalThis.fetch = original;
   assert.equal(live.seriesActuals[1].stageLabel, "Completed");
   assert.equal(live.seriesActuals[1].draws, 1);
   assert.equal(live.seriesActuals[20].draws, 1);
