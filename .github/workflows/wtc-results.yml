@@ -1,0 +1,16 @@
+name: Check WTC results
+on:
+  schedule:
+    # Daily at 07:17 Brisbane time, including the day after early finishes.
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh and check validated results
+        run: |
+          curl --fail --silent --show-error --retry 3 https://drein.net/api/wtc-live |
+            jq -e 'select(.liveDataAvailable and (.liveData.seriesActuals | length == 27)) | .liveData.snapshotDate'
