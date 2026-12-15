@@ -1,8 +1,9 @@
 window.WTC_DATA = {
-  snapshotDate: "2026-07-07",
-  snapshotLabel: "7 July 2026",
-  updateCadence: "Weekly, plus the day after a scheduled series finish when dates are known.",
+  snapshotDate: "2026-12-13",
+  snapshotLabel: "13 December 2026",
+  updateCadence: "Weekly and after scheduled Tests.",
   sources: [
+    { label: "WTC results", url: "https://en.wikipedia.org/wiki/2025%E2%80%932027_World_Test_Championship" },
     {
       label: "ICC WTC schedule 2025-27",
       url: "https://images.icc-cricket.com/image/upload/prd/doztximb3sxhwcc4oo3f.pdf"
@@ -27,17 +28,7 @@ window.WTC_DATA = {
     { id: "SL", name: "Sri Lanka", short: "SL" },
     { id: "WI", name: "West Indies", short: "WI" }
   ],
-  deductions: {
-    AUS: 0,
-    BAN: 0,
-    ENG: -14,
-    IND: 0,
-    NZ: 0,
-    PAK: -8,
-    SA: 0,
-    SL: 0,
-    WI: -2
-  },
+  deductions: {"SA": 0, "AUS": 0, "NZ": 0, "IND": 0, "ENG": -14, "BAN": 0, "WI": -2, "SL": -15, "PAK": -24},
   series: [
     {
       id: 1,
@@ -47,8 +38,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Jun-Aug 2025",
-      actual: { homeWins: 2, awayWins: 2, draws: 1 },
-      notes: "Series drawn 2-2. England incurred a 2-point over-rate deduction."
+      actual: { homeWins: 2, awayWins: 2, draws: 1 }
     },
     {
       id: 2,
@@ -58,8 +48,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Jun 2025",
-      actual: { homeWins: 1, awayWins: 0, draws: 1 },
-      notes: "Sri Lanka won the series 1-0."
+      actual: { homeWins: 1, awayWins: 0, draws: 1 }
     },
     {
       id: 3,
@@ -69,8 +58,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Jun-Jul 2025",
-      actual: { homeWins: 0, awayWins: 3, draws: 0 },
-      notes: "Australia swept the series 3-0."
+      actual: { homeWins: 0, awayWins: 3, draws: 0 }
     },
     {
       id: 4,
@@ -80,8 +68,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Oct 2025",
-      actual: { homeWins: 2, awayWins: 0, draws: 0 },
-      notes: "India swept the series 2-0."
+      actual: { homeWins: 2, awayWins: 0, draws: 0 }
     },
     {
       id: 5,
@@ -91,8 +78,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Oct 2025",
-      actual: { homeWins: 1, awayWins: 1, draws: 0 },
-      notes: "Series drawn 1-1."
+      actual: { homeWins: 1, awayWins: 1, draws: 0 }
     },
     {
       id: 6,
@@ -102,8 +88,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Nov 2025",
-      actual: { homeWins: 0, awayWins: 2, draws: 0 },
-      notes: "South Africa swept the series 2-0."
+      actual: { homeWins: 0, awayWins: 2, draws: 0 }
     },
     {
       id: 7,
@@ -113,8 +98,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Dec 2025",
-      actual: { homeWins: 2, awayWins: 0, draws: 1 },
-      notes: "New Zealand won the series 2-0."
+      actual: { homeWins: 2, awayWins: 0, draws: 1 }
     },
     {
       id: 8,
@@ -124,8 +108,7 @@ window.WTC_DATA = {
       status: "completed",
       stageLabel: "Completed",
       windowLabel: "Nov 2025-Jan 2026",
-      actual: { homeWins: 4, awayWins: 1, draws: 0 },
-      notes: "Australia won the Ashes 4-1."
+      actual: { homeWins: 4, awayWins: 1, draws: 0 }
     },
     {
       id: 9,
@@ -136,8 +119,7 @@ window.WTC_DATA = {
       stageLabel: "Completed",
       windowLabel: "8-20 May 2026",
       scheduledEnd: "2026-05-20",
-      actual: { homeWins: 2, awayWins: 0, draws: 0 },
-      notes: "Bangladesh swept the series 2-0."
+      actual: { homeWins: 2, awayWins: 0, draws: 0 }
     },
     {
       id: 10,
@@ -146,9 +128,8 @@ window.WTC_DATA = {
       matches: 3,
       status: "completed",
       stageLabel: "Completed",
-      windowLabel: "4-26 Jun 2026",
-      actual: { homeWins: 1, awayWins: 2, draws: 0 },
-      notes: "New Zealand won the series 2-1."
+      windowLabel: "Jun 2026",
+      actual: { homeWins: 1, awayWins: 2, draws: 0 }
     },
     {
       id: 11,
@@ -157,114 +138,111 @@ window.WTC_DATA = {
       matches: 2,
       status: "completed",
       stageLabel: "Completed",
-      windowLabel: "11-29 Jun 2026",
-      actual: { homeWins: 1, awayWins: 1, draws: 0 },
-      notes: "Series drawn 1-1."
+      windowLabel: "Jun–Jul 2026",
+      actual: { homeWins: 1, awayWins: 0, draws: 1 }
     },
     {
       id: 12,
       home: "WI",
       away: "PAK",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Jul–Aug 2026",
+      actual: { homeWins: 1, awayWins: 1, draws: 0 }
     },
     {
       id: 13,
       home: "SL",
       away: "IND",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Aug 2026",
+      actual: { homeWins: 0, awayWins: 1, draws: 1 }
     },
     {
       id: 14,
       home: "ENG",
       away: "PAK",
       matches: 3,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Aug–Sep 2026",
+      actual: { homeWins: 3, awayWins: 0, draws: 0 }
     },
     {
       id: 15,
       home: "AUS",
       away: "BAN",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "13-26 Aug 2026",
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Aug 2026",
       scheduledEnd: "2026-08-26",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 },
-      notes: "Official ICC dates announced in February 2026."
+      actual: { homeWins: 1, awayWins: 1, draws: 0 }
     },
     {
       id: 16,
       home: "SA",
       away: "AUS",
       matches: 3,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "9-31 Oct 2026",
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Oct 2026",
       scheduledEnd: "2026-10-31",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      actual: { homeWins: 2, awayWins: 1, draws: 0 }
     },
     {
       id: 17,
       home: "BAN",
       away: "WI",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Oct–Nov 2026",
+      actual: { homeWins: 0, awayWins: 1, draws: 1 }
     },
     {
       id: 18,
       home: "NZ",
       away: "IND",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Nov–Dec 2026",
+      actual: { homeWins: 0, awayWins: 0, draws: 2 }
     },
     {
       id: 19,
       home: "SA",
       away: "BAN",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "15-27 Nov 2026",
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Nov 2026",
       scheduledEnd: "2026-11-27",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      actual: { homeWins: 2, awayWins: 0, draws: 0 }
     },
     {
       id: 20,
       home: "PAK",
       away: "SL",
       matches: 2,
-      status: "upcoming",
-      stageLabel: "Upcoming",
-      windowLabel: "Later in 2026",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 }
+      status: "completed",
+      stageLabel: "Completed",
+      windowLabel: "Nov 2026",
+      actual: { homeWins: 1, awayWins: 0, draws: 1 }
     },
     {
       id: 21,
       home: "AUS",
       away: "NZ",
       matches: 4,
-      status: "upcoming",
-      stageLabel: "Upcoming",
+      status: "ongoing",
+      stageLabel: "In progress",
       windowLabel: "Dec 2026-Jan 2027",
-      actual: { homeWins: 0, awayWins: 0, draws: 0 },
-      notes: "Official window referenced by ICC in February 2026."
+      actual: { homeWins: 0, awayWins: 0, draws: 1 }
     },
     {
       id: 22,
@@ -284,7 +262,7 @@ window.WTC_DATA = {
       matches: 2,
       status: "upcoming",
       stageLabel: "Upcoming",
-      windowLabel: "Early 2027",
+      windowLabel: "Feb 2027",
       actual: { homeWins: 0, awayWins: 0, draws: 0 }
     },
     {
@@ -294,7 +272,7 @@ window.WTC_DATA = {
       matches: 5,
       status: "upcoming",
       stageLabel: "Upcoming",
-      windowLabel: "Early 2027",
+      windowLabel: "Jan–Mar 2027",
       actual: { homeWins: 0, awayWins: 0, draws: 0 }
     },
     {
@@ -304,7 +282,7 @@ window.WTC_DATA = {
       matches: 2,
       status: "upcoming",
       stageLabel: "Upcoming",
-      windowLabel: "Early 2027",
+      windowLabel: "Feb 2027",
       actual: { homeWins: 0, awayWins: 0, draws: 0 }
     },
     {
@@ -314,7 +292,7 @@ window.WTC_DATA = {
       matches: 2,
       status: "upcoming",
       stageLabel: "Upcoming",
-      windowLabel: "Early 2027",
+      windowLabel: "Feb–Mar 2027",
       actual: { homeWins: 0, awayWins: 0, draws: 0 }
     },
     {
@@ -324,7 +302,7 @@ window.WTC_DATA = {
       matches: 2,
       status: "upcoming",
       stageLabel: "Upcoming",
-      windowLabel: "Early 2027",
+      windowLabel: "Mar 2027",
       actual: { homeWins: 0, awayWins: 0, draws: 0 }
     }
   ]

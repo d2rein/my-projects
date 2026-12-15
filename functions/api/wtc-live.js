@@ -86,50 +86,51 @@ const SERIES_MATCH_COUNTS = {
   "27": 2
 };
 
-const TEAM_ORDER = [
-  "Australia",
-  "Bangladesh",
-  "England",
-  "India",
-  "New Zealand",
-  "Pakistan",
-  "South Africa",
-  "Sri Lanka",
-  "West Indies"
-];
+const CACHE_KEY = "wtc:2025-27:feed:v2";
+const DAY = 86400000;
 
-export async function onRequestGet() {
-  const checkedAt = new Date().toISOString();
-
-  try {
-    const { sections, html } = await fetchWikiPageData();
-    const leagueTableSection = sections.find((section) => section.line === "League table");
-    const seriesSections = sections.filter((section) => {
-      const line = section.line || "";
-      return line.includes(" v ") || /\([^)]+ v [^)]+\)/.test(line);
-    });
-
-    if (!leagueTableSection) {
-      throw new Error("League table section not found on Wikipedia page.");
+// A Test can finish early. Check the morning after days 2–5, plus
+// one catch-up day for delayed reporting. Finished Tests drop out.
+export function nextCheck(liveData, checkedAt) {
+  const today = Date.parse(checkedAt.slice(0, 10));
+  let next = today + 7 * DAY;
+  for (const series of Object.values(liveData.seriesActuals)) {
+    for (const end of series.remainingDates) {
+      const last = Date.parse(end);
+      if (today < last + 2 * DAY) {
+        next = Math.min(next, Math.max(today + DAY, last - 2 * DAY));
+      }
     }
+  }
+  return new Date(next).toISOString();
+}
 
-    const liveData = buildLiveData(html, sections, seriesSections);
-
-    return json({
-      ok: true,
-      liveDataAvailable: true,
-      checkedAt,
-      liveData,
-      message: `Using live Wikipedia WTC data updated through ${liveData.snapshotLabel}.`
-    });
+export async function onRequestGet({ env }) {
+  const store = env.POGO_TRACKER_KV;
+  const checkedAt = new Date().toISOString();
+  let saved;
+  try {
+    // Never fall through to per-visitor scraping if storage is unavailable.
+    saved = await store.get(CACHE_KEY, "json");
+    if (saved && checkedAt < saved.nextCheckAt) return json(saved);
+    const liveData = buildLiveData(await fetchWikiPageData());
+    const previous = saved?.liveData;
+    if (previous && (previous.snapshotDate > liveData.snapshotDate ||
+        previous.standings.some(old => liveData.standings.find(r => r.teamId === old.teamId).played < old.played))) {
+      throw new Error("Results went backwards");
+    }
+    const payload = { ok: true, liveDataAvailable: true, checkedAt, liveData,
+      nextCheckAt: nextCheck(liveData, checkedAt),
+      message: `Results verified against the Wikipedia ladder through ${liveData.snapshotLabel}.` };
+    await store.put(CACHE_KEY, JSON.stringify(payload));
+    return json(payload);
   } catch (error) {
     console.error("wtc-live sync failed", error);
-    return json({
-      ok: true,
-      liveDataAvailable: false,
-      checkedAt,
-      message: "Seeded snapshot in use. Wikipedia live sync could not be parsed right now."
-    });
+    const fallback = { ok: true, liveDataAvailable: false, checkedAt,
+      liveData: saved?.liveData || null, message: "Live results unavailable or inconsistent.",
+      nextCheckAt: new Date(Date.parse(checkedAt) + 6 * 3600000).toISOString() };
+    if (saved !== undefined) await store.put(CACHE_KEY, JSON.stringify(fallback)).catch(console.error);
+    return json(fallback);
   }
 }
 
@@ -144,7 +145,7 @@ async function fetchWikiPageData() {
 
   const response = await fetch(url.toString(), {
     headers: {
-      "User-Agent": "my-projects-wtc-sync/1.0"
+      "User-Agent": "WTC-Predictor/2.0 (https://drein.net/wtc-predictor/)"
     }
   });
   if (!response.ok) {
@@ -152,74 +153,66 @@ async function fetchWikiPageData() {
   }
 
   const payload = await response.json();
-  return {
-    sections: payload.parse?.sections || [],
-    html: payload.parse?.text || ""
-  };
+  return payload.parse?.text || "";
 }
 
-function buildLiveData(fullHtml, sections, seriesSections) {
-  const pageText = collapseText(fullHtml);
-  const standings = parseStandingsTable(sliceLeagueTableHtml(fullHtml));
-  const scheduleMatrixResults = parseScheduleMatrixText(pageText);
-  const deductions = {};
-
-  for (const row of standings) {
-    deductions[row.teamId] = -Math.abs(row.deductions);
-  }
-
-  const snapshotMatch = pageText.match(/Updated to match\(es\) played on ([0-9]{1,2} [A-Za-z]+ 20[0-9]{2})\./);
-  const snapshotLabel = snapshotMatch ? snapshotMatch[1] : "latest available date";
-  const snapshotDate = snapshotMatch ? toIsoDate(snapshotMatch[1]) : null;
-
-  const leagueStageStart = pageText.indexOf("League stage");
+export function buildLiveData(html) {
+  const standings = parseStandingsTable(sliceLeagueTableHtml(html));
+  const snapshotLabel = collapseText(html.slice(html.indexOf('id="League_table"')))
+    .match(/Updated to match\(es\) played on (\d{1,2} [A-Za-z]+ 20\d\d)/)?.[1];
+  const snapshotDate = toIsoDate(snapshotLabel);
+  const totals = Object.fromEntries(Object.values(TEAM_NAME_TO_ID).map(id =>
+    [id, { wins: 0, losses: 0, draws: 0 }]));
   const seriesActuals = {};
-
-  for (const section of seriesSections) {
-    const sectionIndex = sections.findIndex((entry) => entry.index === section.index);
-    const seriesMeta = getSeriesMeta(section.line);
-    if (!seriesMeta) {
-      continue;
+  // Parse the actual headings, never duplicate titles in the contents or links.
+  for (const section of html.split(/<h[234]\b/i)) {
+    const end = section.indexOf("</h4>");
+    if (end < 0) continue;
+    const meta = getSeriesMeta(collapseText(section.slice(section.indexOf(">") + 1, end)));
+    if (!meta) continue;
+    const { home, away } = meta;
+    const id = SERIES_ID_BY_MATCHUP[`${home}|${away}`];
+    if (!id) continue;
+    const text = collapseText(section.slice(end));
+    const actual = { homeWins: 0, awayWins: 0, draws: 0 };
+    // Penalties can leave the two sides of a drawn Test with unequal points.
+    for (const match of text.matchAll(/Match drawn|(Australia|Bangladesh|England|India|New Zealand|Pakistan|South Africa|Sri Lanka|West Indies) won by/gi)) {
+      if (!match[1]) actual.draws++;
+      else if (TEAM_NAME_TO_ID[match[1]] === home) actual.homeWins++;
+      else if (TEAM_NAME_TO_ID[match[1]] === away) actual.awayWins++;
+      else throw new Error("Unexpected winner");
     }
-
-    const seriesId = SERIES_ID_BY_MATCHUP[`${seriesMeta.home}|${seriesMeta.away}`];
-    if (!seriesId) {
-      continue;
-    }
-
-    const actual = parseSeriesActuals(
-      sliceSectionText(pageText, sections, sectionIndex, leagueStageStart),
-      seriesMeta.home,
-      seriesMeta.away
-    );
-    const matches = SERIES_MATCH_COUNTS[seriesId];
-    const matrixResult = scheduleMatrixResults[seriesId];
-
-    if (matrixResult && (actual.homeWins + actual.awayWins + actual.draws) < (matrixResult.homeWins + matrixResult.awayWins)) {
-      if (matrixResult.homeWins + matrixResult.awayWins === matches) {
-        actual.homeWins = matrixResult.homeWins;
-        actual.awayWins = matrixResult.awayWins;
-        actual.draws = 0;
-      }
-    }
-
     const played = actual.homeWins + actual.awayWins + actual.draws;
-    seriesActuals[seriesId] = {
-      ...actual,
-      status: played === 0 ? "upcoming" : (played >= matches ? "completed" : "ongoing"),
-      stageLabel: played === 0 ? "Upcoming" : (played >= matches ? "Completed" : "In progress")
-    };
+    const matches = SERIES_MATCH_COUNTS[id];
+    if (played > matches || seriesActuals[id]) throw new Error("Invalid series " + id);
+    // Match date ranges, including those crossing month or year boundaries.
+    const ends = Array.from(text.matchAll(/\b\d{1,2}(?: [A-Za-z]+(?: 20\d\d)?)?\s*[–-]\s*(\d{1,2} [A-Za-z]+ 20\d\d)\b/g),
+      m => toIsoDate(m[1])).filter(Boolean);
+    const remainingDates = ends.slice(played, matches);
+    seriesActuals[id] = { ...actual, remainingDates,
+      status: !played ? "upcoming" : played === matches ? "completed" : "ongoing",
+      stageLabel: !played ? "Upcoming" : played === matches ? "Completed" : "In progress" };
+    totals[home].wins += actual.homeWins;
+    totals[away].losses += actual.homeWins;
+    totals[away].wins += actual.awayWins;
+    totals[home].losses += actual.awayWins;
+    totals[home].draws += actual.draws;
+    totals[away].draws += actual.draws;
   }
-
-  return {
-    source: "Wikipedia",
-    sourceUrl: WIKI_PAGE_URL,
-    snapshotLabel,
-    snapshotDate,
-    deductions,
-    standings,
-    seriesActuals
-  };
+  if (!snapshotDate || standings.length !== 9 || new Set(standings.map(r => r.teamId)).size !== 9 ||
+      Object.keys(seriesActuals).length !== Object.keys(SERIES_MATCH_COUNTS).length) {
+    throw new Error("Incomplete WTC snapshot");
+  }
+  for (const row of standings) {
+    const { wins, losses, draws } = totals[row.teamId];
+    if (row.wins !== wins || row.losses !== losses || row.draws !== draws ||
+        row.played !== wins + losses + draws || row.points !== 12*wins + 4*draws + row.deductions) {
+      throw new Error("Results disagree with standings for " + row.teamId);
+    }
+  }
+  return { source: "Wikipedia", sourceUrl: WIKI_PAGE_URL, snapshotLabel, snapshotDate,
+    deductions: Object.fromEntries(standings.map(row => [row.teamId, row.deductions])),
+    standings, seriesActuals };
 }
 
 function parseStandingsTable(html) {
@@ -256,37 +249,6 @@ function parseStandingsTable(html) {
   }
 
   return rows;
-}
-
-function parseSeriesActuals(text, homeTeamId, awayTeamId) {
-  const actual = { homeWins: 0, awayWins: 0, draws: 0 };
-
-  for (const match of text.matchAll(/Points:\s*([A-Za-z ]+?)\s+(\d+)\s*,\s*([A-Za-z ]+?)\s+(\d+)/g)) {
-    const firstTeamId = mapTeamNameToId(match[1]);
-    const secondTeamId = mapTeamNameToId(match[3]);
-    if (!firstTeamId || !secondTeamId) {
-      continue;
-    }
-
-    const firstPoints = parseInt(match[2], 10);
-    const secondPoints = parseInt(match[4], 10);
-    const homePoints = firstTeamId === homeTeamId ? firstPoints : (secondTeamId === homeTeamId ? secondPoints : null);
-    const awayPoints = firstTeamId === awayTeamId ? firstPoints : (secondTeamId === awayTeamId ? secondPoints : null);
-
-    if (homePoints === null || awayPoints === null) {
-      continue;
-    }
-
-    if (homePoints === awayPoints) {
-      actual.draws += 1;
-    } else if (homePoints > awayPoints) {
-      actual.homeWins += 1;
-    } else {
-      actual.awayWins += 1;
-    }
-  }
-
-  return actual;
 }
 
 function getSeriesMeta(sectionTitle) {
@@ -341,81 +303,6 @@ function sliceLeagueTableHtml(fullHtml) {
   }
 
   return tableMatch[0];
-}
-
-function parseScheduleMatrixText(pageText) {
-  const start = pageText.indexOf("Home \\ Away");
-  if (start === -1) {
-    return {};
-  }
-
-  const end = pageText.indexOf("Updated to match(es) played on", start);
-  if (end === -1) {
-    return {};
-  }
-
-  const snippet = pageText.slice(start, end);
-  const results = {};
-  let cursor = snippet.indexOf(TEAM_ORDER[0]);
-
-  for (let rowIndex = 0; rowIndex < TEAM_ORDER.length; rowIndex += 1) {
-    const homeTeamName = TEAM_ORDER[rowIndex];
-    const rowStart = snippet.indexOf(homeTeamName, cursor);
-    if (rowStart === -1) {
-      continue;
-    }
-
-    const rowEnd = rowIndex < TEAM_ORDER.length - 1
-      ? snippet.indexOf(TEAM_ORDER[rowIndex + 1], rowStart + homeTeamName.length)
-      : snippet.length;
-    const rowText = snippet.slice(rowStart + homeTeamName.length, rowEnd);
-    cursor = rowEnd;
-
-    const homeTeamId = mapTeamNameToId(homeTeamName);
-    const tokens = Array.from(rowText.matchAll(/(\d+[\u2013-]\d+\s*\[\d+\]|\d+\s+matches|\u2014)/g), (match) => match[1]);
-
-    for (let awayIndex = 0; awayIndex < Math.min(tokens.length, TEAM_ORDER.length); awayIndex += 1) {
-      const awayTeamId = mapTeamNameToId(TEAM_ORDER[awayIndex]);
-      if (!awayTeamId || awayTeamId === homeTeamId) {
-        continue;
-      }
-
-      const match = tokens[awayIndex].match(/^(\d+)[\u2013-](\d+)\s*\[(\d+)\]$/);
-      if (!match) {
-        continue;
-      }
-
-      const seriesId = SERIES_ID_BY_MATCHUP[`${homeTeamId}|${awayTeamId}`];
-      if (!seriesId) {
-        continue;
-      }
-
-      results[seriesId] = {
-        homeWins: parseInt(match[1], 10),
-        awayWins: parseInt(match[2], 10),
-        matches: parseInt(match[3], 10)
-      };
-    }
-  }
-
-  return results;
-}
-
-function sliceSectionText(pageText, sections, sectionIndex, searchFloor) {
-  const current = sections[sectionIndex];
-  const start = pageText.indexOf(current.line, Math.max(0, searchFloor));
-  if (start === -1) {
-    return "";
-  }
-
-  for (let nextIndex = sectionIndex + 1; nextIndex < sections.length; nextIndex += 1) {
-    const end = pageText.indexOf(sections[nextIndex].line, start + current.line.length);
-    if (end !== -1) {
-      return pageText.slice(start, end);
-    }
-  }
-
-  return pageText.slice(start);
 }
 
 function cleanCell(cellHtml) {

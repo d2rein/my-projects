@@ -9,13 +9,15 @@
   const teamMap = new Map(data.teams.map((team) => [team.id, team]));
   const seriesById = new Map(data.series.map((series) => [String(series.id), series]));
 
+  const selectedTeams = new Set();
   const defaultSelections = buildDefaultSelections();
   let savedSelections = loadSavedSelections();
   let liveSyncState = {
     mode: "fallback",
-    detail: `Using seeded snapshot from ${data.snapshotLabel}.`
+    detail: `Using saved results from ${data.snapshotLabel}.`
   };
   let lastLiveSyncIso = null;
+  let lastSiteCheck = 0;
   let liveRefreshTimer = null;
   let simulationTimer = null;
   let simulationSummary = null;
@@ -83,7 +85,7 @@
     return sanitizeSelection(series, savedSelections[series.id] || defaultSelections[series.id]);
   }
 
-  function getFrozenPredictedSeries(series) {
+  function getPredictedSeries(series) {
     const selection = getSeriesSelection(series);
     if (selection === "completed") {
       return {
@@ -123,7 +125,7 @@
     }
 
     const effectiveSelection = selection === "completed" ? "even" : selection;
-    const scoreline = model.getMostLikelyScoreline(remaining, effectiveSelection);
+    const scoreline = model.getMostLikelyScoreline(remaining, effectiveSelection, series.matches);
     const option = model.getCategoryOption(effectiveSelection);
     return {
       categoryKey: effectiveSelection,
@@ -212,7 +214,7 @@
   function renderSyncState() {
     const syncPill = document.getElementById("sync-pill");
     syncPill.className = `sync-pill ${liveSyncState.mode}`;
-    syncPill.textContent = liveSyncState.mode === "live" ? "Wikipedia live" : "Seeded snapshot";
+    syncPill.textContent = liveSyncState.mode === "live" ? "Verified results" : "Saved results";
     document.getElementById("sync-detail").textContent = buildSyncDetail();
   }
 
@@ -223,7 +225,18 @@
     return `${liveSyncState.detail} Last checked ${formatTimestamp(lastLiveSyncIso)}.`;
   }
 
+  function targets(row, path, guarantee) {
+    const records = guarantee ? path.guarantee : path.contention;
+    if (!records.length) return guarantee ? "Cannot guarantee" : "Eliminated";
+    const minimum = Math.min(...records.map(({ w, d }) => 12*w + 4*d));
+    const pct = 100 * (row.points + minimum) / (12 * (row.played + path.left));
+    const label = minimum === 0 ? (guarantee ? "Secured" : "0–0")
+      : records.map(({ w, d }) => `${w}–${d}`).join(" or ");
+    return `<span class="targets">${label}</span> <span class="small-note">(${pct.toFixed(1)}%)</span>`;
+  }
+
   function renderCurrentTable() {
+    const paths = qualification(currentTable, data.series);
     const tbody = document.getElementById("current-body");
     tbody.innerHTML = currentTable.map((row) => `
       <tr>
@@ -236,6 +249,9 @@
         <td>${row.points}</td>
         <td>${row.deductions}</td>
         <td>${row.pct.toFixed(2)}</td>
+        <td>${paths[row.teamId].left}</td>
+        <td>${targets(row, paths[row.teamId], true)}</td>
+        <td>${targets(row, paths[row.teamId], false)}</td>
       </tr>
     `).join("");
   }
@@ -307,7 +323,8 @@
     tbody.innerHTML = "";
 
     for (const series of data.series) {
-      const frozenPrediction = getFrozenPredictedSeries(series);
+      if (selectedTeams.size && !selectedTeams.has(series.home) && !selectedTeams.has(series.away)) continue;
+      const prediction = getPredictedSeries(series);
       const projected = getMostLikelyProjectedSeries(series);
       const remaining = getRemainingMatches(series);
       const home = teamMap.get(series.home);
@@ -316,13 +333,13 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><span class="status-pill ${series.status}">${series.stageLabel}</span></td>
-        <td><strong>${home.name} v ${away.name}</strong><div class="small-note">${series.windowLabel}</div></td>
+        <td><strong>${home.name} v ${away.name}</strong> <span class="small-note">· ${series.windowLabel}</span></td>
         <td>${series.matches}</td>
-        <td>${formatRecord(series.actual.homeWins, series.actual.draws, series.actual.awayWins)}</td>
         <td>${remaining}</td>
         <td>${remaining > 0 ? buildCategorySelect(series.id, getSeriesSelection(series)) : buildCompletedCategory(series)}</td>
-        <td>${formatRecord(frozenPrediction.homeWins, frozenPrediction.draws, frozenPrediction.awayWins)}</td>
+        <td>${getSeriesSelection(series) === "completed" ? "—" : formatRecord(prediction.homeWins, prediction.draws, prediction.awayWins)}</td>
         <td>${formatRecord(projected.homeWins, projected.draws, projected.awayWins)}</td>
+        <td>${remaining === series.matches ? "—" : formatRecord(series.actual.homeWins, series.actual.draws, series.actual.awayWins)}</td>
       `;
       tbody.appendChild(tr);
     }
@@ -384,7 +401,7 @@
         }
 
         const categoryKey = getSeriesSelection(series);
-        const simResult = model.simulateSeries(remaining, categoryKey === "completed" ? "even" : categoryKey);
+        const simResult = model.simulateSeries(remaining, categoryKey === "completed" ? "even" : categoryKey, Math.random, series.matches);
         applyRecord(totals[series.home], simResult.homeWins, simResult.awayWins, simResult.draws);
         applyRecord(totals[series.away], simResult.awayWins, simResult.homeWins, simResult.draws);
       }
@@ -473,6 +490,31 @@
   }
 
   function wireGlobalActions() {
+    for (const button of document.querySelectorAll("[data-info]")) {
+      button.onclick = () => document.getElementById(button.dataset.info).showModal();
+    }
+    const filter = document.getElementById("team-filter");
+    const menu = document.getElementById("team-menu");
+    menu.innerHTML = '<label><input type="checkbox" value="all" checked> All teams</label>' +
+      data.teams.map(t => `<label><input type="checkbox" value="${t.id}"> ${t.name}</label>`).join("");
+    menu.onchange = ({ target }) => {
+      if (target.value === "all") selectedTeams.clear();
+      else if (target.checked) selectedTeams.add(target.value);
+      else selectedTeams.delete(target.value);
+      if (selectedTeams.size === data.teams.length) selectedTeams.clear();
+      for (const box of menu.querySelectorAll("input")) {
+        box.checked = box.value === "all" ? !selectedTeams.size : selectedTeams.has(box.value);
+      }
+      document.getElementById("team-summary").textContent = !selectedTeams.size ? "All teams"
+        : selectedTeams.size <= 2 ? [...selectedTeams].join(" + ") : selectedTeams.size + " teams";
+      renderSeriesTable();
+    };
+    document.addEventListener("click", event => {
+      if (!filter.contains(event.target)) filter.open = false;
+    });
+    filter.onkeydown = event => {
+      if (event.key === "Escape") filter.open = false;
+    };
     document.getElementById("reset-picks").addEventListener("click", function () {
       savedSelections = structuredClone(defaultSelections);
       saveSelections();
@@ -485,6 +527,7 @@
   }
 
   async function syncLiveStatus() {
+    lastSiteCheck = Date.now();
     try {
       const response = await fetch("/api/wtc-live", { headers: { Accept: "application/json" } });
       if (!response.ok) {
@@ -493,12 +536,12 @@
 
       const payload = await response.json();
       if (payload && payload.ok) {
-        if (payload.liveDataAvailable && payload.liveData) {
+        if (payload.liveData) {
           applyLiveData(payload.liveData);
         }
         liveSyncState = {
           mode: payload.liveDataAvailable ? "live" : "fallback",
-          detail: payload.message || liveSyncState.detail
+          detail: payload.liveDataAvailable ? payload.message : `Showing verified results through ${data.snapshotLabel}. Live check unavailable.`
         };
         lastLiveSyncIso = payload.checkedAt || new Date().toISOString();
         renderSyncState();
@@ -506,7 +549,7 @@
     } catch (error) {
       liveSyncState = {
         mode: "fallback",
-        detail: `Using seeded snapshot from ${data.snapshotLabel}. Live check unavailable right now.`
+        detail: `Using saved results from ${data.snapshotLabel}. Live check unavailable right now.`
       };
       lastLiveSyncIso = new Date().toISOString();
       renderSyncState();
@@ -535,7 +578,7 @@
       syncLiveStatus();
       return;
     }
-    const elapsed = Date.now() - Date.parse(lastLiveSyncIso);
+    const elapsed = Date.now() - lastSiteCheck;
     if (elapsed >= LIVE_REFRESH_ON_RETURN_MS) {
       syncLiveStatus();
     }
@@ -557,21 +600,20 @@
   }
 
   function applyLiveData(liveData) {
-    if (!liveData) {
-      return;
-    }
+    // Older deployments could send an empty series alongside a correct ladder.
+    if (!liveData.snapshotDate || liveData.snapshotDate < data.snapshotDate ||
+        !data.series.every(s => {
+          const next = liveData.seriesActuals?.[s.id];
+          if (!next) return false;
+          const played = next.homeWins + next.awayWins + next.draws;
+          return played >= s.matches - getRemainingMatches(s) && played <= s.matches;
+        })) throw new Error("Incomplete or stale result feed");
 
     if (liveData.snapshotLabel) {
       data.snapshotLabel = liveData.snapshotLabel;
     }
     if (liveData.snapshotDate) {
       data.snapshotDate = liveData.snapshotDate;
-    }
-    if (liveData.sourceUrl && !data.sources.some((source) => source.url === liveData.sourceUrl)) {
-      data.sources = data.sources.concat([{
-        label: "Wikipedia WTC live table",
-        url: liveData.sourceUrl
-      }]);
     }
     if (liveData.deductions) {
       data.deductions = { ...liveData.deductions };
@@ -588,14 +630,13 @@
           awayWins: liveSeries.awayWins,
           draws: liveSeries.draws
         };
-        series.status = liveSeries.status;
-        series.stageLabel = liveSeries.stageLabel;
+        const left = getRemainingMatches(series);
+        series.status = !left ? "completed" : left === series.matches ? "upcoming" : "ongoing";
+        series.stageLabel = !left ? "Completed" : left === series.matches ? "Upcoming" : "In progress";
       }
     }
 
-    currentTable = Array.isArray(liveData.standings) && liveData.standings.length
-      ? liveData.standings
-      : computeCurrentTable();
+    currentTable = computeCurrentTable();
 
     renderHeaderMeta();
     renderCurrentTable();

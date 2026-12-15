@@ -82,8 +82,8 @@
     };
   }
 
-  function getScorelineProbabilities(matchCount, categoryKey) {
-    const dist = getPerMatchDistribution(matchCount, categoryKey);
+  function getScorelineProbabilities(matchCount, categoryKey, seriesLength = matchCount) {
+    const dist = getPerMatchDistribution(seriesLength, categoryKey);
     const rows = [];
     for (let homeWins = 0; homeWins <= matchCount; homeWins += 1) {
       for (let draws = 0; draws <= matchCount - homeWins; draws += 1) {
@@ -116,12 +116,12 @@
     return rows;
   }
 
-  function getMostLikelyScoreline(matchCount, categoryKey) {
-    return getScorelineProbabilities(matchCount, categoryKey)[0];
+  function getMostLikelyScoreline(matchCount, categoryKey, seriesLength = matchCount) {
+    return getScorelineProbabilities(matchCount, categoryKey, seriesLength)[0];
   }
 
-  function simulateSeries(matchCount, categoryKey, randomFn) {
-    const dist = getPerMatchDistribution(matchCount, categoryKey);
+  function simulateSeries(matchCount, categoryKey, randomFn, seriesLength = matchCount) {
+    const dist = getPerMatchDistribution(seriesLength, categoryKey);
     const random = randomFn || Math.random;
     let homeWins = 0;
     let awayWins = 0;

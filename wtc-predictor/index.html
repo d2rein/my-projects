@@ -346,6 +346,25 @@
         font-size: 2.05rem;
       }
     }
+    .table-shell { overflow-x: auto; }
+    .series-table td, #current-body td { white-space: nowrap; }
+    .series-table td:last-child { font-weight: bold; background: rgba(24,63,47,.05); }
+    .info { padding: 0; width: 1.3rem; height: 1.3rem; font: italic bold .86rem Georgia; }
+    dialog, .team-menu { background: #fffdf6; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); box-shadow: 0 12px 36px #10271d30; }
+    dialog { width: min(420px, 85vw); line-height: 1.5; padding: 22px; }
+    dialog::backdrop { background: #10271d66; }
+    details { position: relative; }
+    summary { cursor: pointer; font-size: .88rem; font-weight: bold; padding: 8px; }
+    .team-menu { position: absolute; right: 0; z-index: 2; padding: 10px; width: 190px; bottom: 100%; }
+    .team-menu label { display: block; padding: 5px; cursor: pointer; font-size: .88rem; }
+    .team-menu input { accent-color: var(--accent); }
+    .team-menu label:first-child { border-bottom: 1px solid var(--line); }
+    .filter-bar { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+    .targets { color: var(--accent); font-weight: bold; }
+    @media (max-width: 540px) {
+      #current-body td:nth-child(2) { position: sticky; left: 0; background: #fffdf6; }
+      .team-menu { right: -50px; }
+    }
   </style>
 </head>
 <body>
@@ -369,8 +388,8 @@
     <section class="panel">
       <div class="status-bar">
         <div>
-          <strong>Official ladder</strong>
-          <span class="small-note">Current standings from the live WTC source when available, otherwise the seeded fallback.</span>
+          <strong>WTC standings</strong>
+          <span class="small-note">R = remaining Tests. Targets show wins–draws and the lowest final points percentage in brackets.</span>
         </div>
         <div class="small-note" id="sync-detail">Using seeded ICC snapshot.</div>
       </div>
@@ -387,6 +406,9 @@
               <th>Pts</th>
               <th>Ded</th>
               <th>Pct</th>
+              <th title="Remaining Tests" aria-label="Remaining Tests">R</th>
+              <th>Guarantee top 2 <button class="info" data-info="targets" aria-label="Explain guaranteed qualification">i</button></th>
+              <th>In contention <button class="info" data-info="targets" aria-label="Explain contention">i</button></th>
             </tr>
           </thead>
           <tbody id="current-body"></tbody>
@@ -435,9 +457,15 @@
       <div class="actions">
         <div>
           <h2>Series Categories</h2>
-          <div class="small-note">Pick the category, then the simulation reruns automatically. `Predicted` stays as your original category call, while `Projected` updates from live actuals plus the current remaining-series projection.</div>
+          <div class="small-note">Scores show home wins – draws – away wins. Filtering only changes this list.</div>
         </div>
-        <button id="reset-picks" type="button">Reset Picks</button>
+        <div class="filter-bar">
+          <details id="team-filter">
+            <summary id="team-summary">All teams</summary>
+            <div class="team-menu" id="team-menu"></div>
+          </details>
+          <button id="reset-picks" type="button">Reset Picks</button>
+        </div>
       </div>
       <div class="table-shell scroll-shell">
         <table class="series-table compact">
@@ -446,21 +474,36 @@
               <th>Status</th>
               <th>Series</th>
               <th>Tests</th>
-              <th>Actual</th>
-              <th>Left</th>
+              <th title="Remaining Tests" aria-label="Remaining Tests">R</th>
               <th>Category</th>
-              <th>Predicted</th>
-              <th>Projected</th>
+              <th>Predicted <button class="info" data-info="forecasts" aria-label="Explain predicted scores">i</button></th>
+              <th>Projected <button class="info" data-info="forecasts" aria-label="Explain projected scores">i</button></th>
+              <th>Actual</th>
             </tr>
           </thead>
           <tbody id="series-body"></tbody>
         </table>
       </div>
     </section>
+    <dialog id="forecasts" aria-labelledby="forecast-title">
+      <h2 id="forecast-title">Reading the scores</h2>
+      <p><b>Predicted</b> is the most likely full series score for your chosen category, ignoring results. It changes when you change the pick. A dash means there’s no pick for a finished series.</p>
+      <p><b>Projected</b> keeps completed Tests and forecasts only those remaining. It starts equal to Predicted and ends equal to Actual.</p>
+      <p><b>Actual</b> counts finished Tests. For example, 2–1–2 means two wins each and one draw.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <dialog id="targets" aria-labelledby="target-title">
+      <h2 id="target-title">Reaching the final</h2>
+      <p><b>Guarantee top 2</b> means the team finishes in the top two even if every other result and any percentage tie-break go against it.</p>
+      <p><b>In contention</b> means at least one combination of results leaves the team second or better, including a tie for second. Which opponents you beat can matter. A tie may still require a favourable tie-break.</p>
+      <p>Each alternative is a minimum record for the remaining Tests. For example, 2–1 from five means two wins, one draw and two losses. The percentage in brackets is the lowest final points percentage among the listed records. It is not a probability of qualifying. The calculation uses all scheduled fixtures, 12 points for a win and 4 for a draw. It keeps existing penalties and assumes no new deductions, tied Tests or cancellations.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
   </main>
 
   <script src="./data.js"></script>
   <script src="./model.js"></script>
+  <script src="./qualification.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
