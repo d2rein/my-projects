@@ -97,4 +97,21 @@ if (process.argv[2]) {
     }
   }
 }
+
+assert.equal(series.filter(s => s.historicalPick).length, 20);
+assert.equal(series.filter(s => s.historicalPick).map(s =>
+  window.WTC_MODEL.getCategoryOption(s.historicalPick).short).join(" "),
+  "FA FH DA DH SA SH SH SH sH FH FA EV SA SH DH SH SH SA DH FH");
+
+const projections = window.WTC_MODEL.projectStandings(records, series, s => {
+  assert.ok(!s.historicalPick);
+  const n = s.matches - s.actual.homeWins - s.actual.awayWins - s.actual.draws;
+  const score = window.WTC_MODEL.getMostLikelyScoreline(n, "even", s.matches);
+  return {homeWins: score.homeWins + s.actual.homeWins,
+    awayWins: score.awayWins + s.actual.awayWins, draws: score.draws + s.actual.draws};
+});
+assert.equal(projections.AUS.wins, 3);
+assert.equal(projections.AUS.draws, 2);
+assert.equal(projections.AUS.pct.toFixed(2), "59.09");
+assert.equal(projections.WI.pct.toFixed(2), "27.38");
 console.log("WTC checks passed");

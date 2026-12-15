@@ -32,6 +32,7 @@ window.WTC_DATA = {
   series: [
     {
       id: 1,
+      historicalPick: "favoured_away",
       home: "ENG",
       away: "IND",
       matches: 5,
@@ -42,6 +43,7 @@ window.WTC_DATA = {
     },
     {
       id: 2,
+      historicalPick: "favoured_home",
       home: "SL",
       away: "BAN",
       matches: 2,
@@ -52,6 +54,7 @@ window.WTC_DATA = {
     },
     {
       id: 3,
+      historicalPick: "dominating_away",
       home: "WI",
       away: "AUS",
       matches: 3,
@@ -62,6 +65,7 @@ window.WTC_DATA = {
     },
     {
       id: 4,
+      historicalPick: "dominating_home",
       home: "IND",
       away: "WI",
       matches: 2,
@@ -72,6 +76,7 @@ window.WTC_DATA = {
     },
     {
       id: 5,
+      historicalPick: "strong_away",
       home: "PAK",
       away: "SA",
       matches: 2,
@@ -82,6 +87,7 @@ window.WTC_DATA = {
     },
     {
       id: 6,
+      historicalPick: "strong_home",
       home: "IND",
       away: "SA",
       matches: 2,
@@ -92,6 +98,7 @@ window.WTC_DATA = {
     },
     {
       id: 7,
+      historicalPick: "strong_home",
       home: "NZ",
       away: "WI",
       matches: 3,
@@ -102,6 +109,7 @@ window.WTC_DATA = {
     },
     {
       id: 8,
+      historicalPick: "strong_home",
       home: "AUS",
       away: "ENG",
       matches: 5,
@@ -112,6 +120,7 @@ window.WTC_DATA = {
     },
     {
       id: 9,
+      historicalPick: "slight_home",
       home: "BAN",
       away: "PAK",
       matches: 2,
@@ -123,6 +132,7 @@ window.WTC_DATA = {
     },
     {
       id: 10,
+      historicalPick: "favoured_home",
       home: "ENG",
       away: "NZ",
       matches: 3,
@@ -133,6 +143,7 @@ window.WTC_DATA = {
     },
     {
       id: 11,
+      historicalPick: "favoured_away",
       home: "WI",
       away: "SL",
       matches: 2,
@@ -143,6 +154,7 @@ window.WTC_DATA = {
     },
     {
       id: 12,
+      historicalPick: "even",
       home: "WI",
       away: "PAK",
       matches: 2,
@@ -153,6 +165,7 @@ window.WTC_DATA = {
     },
     {
       id: 13,
+      historicalPick: "strong_away",
       home: "SL",
       away: "IND",
       matches: 2,
@@ -163,6 +176,7 @@ window.WTC_DATA = {
     },
     {
       id: 14,
+      historicalPick: "strong_home",
       home: "ENG",
       away: "PAK",
       matches: 3,
@@ -173,6 +187,7 @@ window.WTC_DATA = {
     },
     {
       id: 15,
+      historicalPick: "dominating_home",
       home: "AUS",
       away: "BAN",
       matches: 2,
@@ -184,6 +199,7 @@ window.WTC_DATA = {
     },
     {
       id: 16,
+      historicalPick: "strong_home",
       home: "SA",
       away: "AUS",
       matches: 3,
@@ -195,6 +211,7 @@ window.WTC_DATA = {
     },
     {
       id: 17,
+      historicalPick: "strong_home",
       home: "BAN",
       away: "WI",
       matches: 2,
@@ -205,6 +222,7 @@ window.WTC_DATA = {
     },
     {
       id: 18,
+      historicalPick: "strong_away",
       home: "NZ",
       away: "IND",
       matches: 2,
@@ -215,6 +233,7 @@ window.WTC_DATA = {
     },
     {
       id: 19,
+      historicalPick: "dominating_home",
       home: "SA",
       away: "BAN",
       matches: 2,
@@ -226,6 +245,7 @@ window.WTC_DATA = {
     },
     {
       id: 20,
+      historicalPick: "favoured_home",
       home: "PAK",
       away: "SL",
       matches: 2,

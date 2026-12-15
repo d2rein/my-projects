@@ -8,6 +8,12 @@ The UI adds team filtering, inline dates, explanations and actuals on the right.
 
 R means remaining Tests. The alternatives show wins–draws. The percentage in brackets uses the lowest additional points among the listed records plus current net points, divided by 12 times the full scheduled Test count. The standings use actual results and recorded deductions. The qualification solver groups remaining Tests by opponent. For a guarantee it checks whether any pair of rivals could both match or exceed the team's final percentage for any allocation of the record. For contention it searches for one allocation leaving at most one rival strictly ahead. Equal percentages can require a tie-break. It assumes wins, losses and draws with no future penalties or cancelled games. Simulation percentages are estimates and use the existing model's ranking fallback on ties.
 
+## Historical picks and projected records
+
+Series 1–20 (England v India through Pakistan v Sri Lanka) have fixed historical picks in wtc-predictor/data.js. These take precedence over old browser defaults. They affect the Predicted column only. Keep the original series IDs when editing results. Later picks remain browser-specific.
+
+Projected W–D sums each team's projected series wins and draws after subtracting Tests already played. The final percentage adds those points to the current net total and divides by the points available across the entire cycle. Changing or resetting picks updates this column. Filtering series never changes the calculation.
+
 ## Returning to the PC
 
 From the existing repository, inspect first. These commands leave local working files alone.
