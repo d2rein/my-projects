@@ -107,3 +107,7 @@ If live and git disagree:
 4. commit before making further production changes
 
 Do not assume `origin/main` is production unless the deploy process has clearly been brought back under commit-based control.
+
+## WTC Predictor
+
+See [WTC handover and PC sync instructions](wtc-predictor.md) before updating the PC checkout or deploying the predictor.
