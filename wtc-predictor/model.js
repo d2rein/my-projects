@@ -141,7 +141,32 @@
     return { homeWins, awayWins, draws };
   }
 
+  // Series projections include completed Tests, already credited in row.points.
+  function projectStandings(rows, series, project) {
+    const totals = Object.fromEntries(rows.map(row =>
+      [row.teamId, { wins: 0, draws: 0, remaining: 0 }]));
+    for (const fixture of series) {
+      const { home, away, actual, matches } = fixture;
+      const remaining = matches - actual.homeWins - actual.awayWins - actual.draws;
+      if (!remaining) continue;
+      const score = project(fixture);
+      totals[home].wins += score.homeWins - actual.homeWins;
+      totals[away].wins += score.awayWins - actual.awayWins;
+      for (const team of [home, away]) {
+        totals[team].draws += score.draws - actual.draws;
+        totals[team].remaining += remaining;
+      }
+    }
+    for (const row of rows) {
+      const team = totals[row.teamId];
+      const points = row.points + 12 * team.wins + 4 * team.draws;
+      team.pct = 100 * points / (12 * (row.played + team.remaining));
+    }
+    return totals;
+  }
+
   window.WTC_MODEL = {
+    projectStandings,
     CATEGORY_GROUPS,
     CATEGORY_OPTIONS,
     DISTRIBUTIONS,

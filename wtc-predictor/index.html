@@ -407,6 +407,7 @@
               <th>Ded</th>
               <th>Pct</th>
               <th title="Remaining Tests" aria-label="Remaining Tests">R</th>
+              <th>Projected W–D <button class="info" data-info="projected-record" aria-label="Explain projected wins and draws">i</button></th>
               <th>Guarantee top 2 <button class="info" data-info="targets" aria-label="Explain guaranteed qualification">i</button></th>
               <th>In contention <button class="info" data-info="targets" aria-label="Explain contention">i</button></th>
             </tr>
@@ -490,6 +491,12 @@
       <p><b>Predicted</b> is the most likely full series score for your chosen category, ignoring results. It changes when you change the pick. A dash means there’s no pick for a finished series.</p>
       <p><b>Projected</b> keeps completed Tests and forecasts only those remaining. It starts equal to Predicted and ends equal to Actual.</p>
       <p><b>Actual</b> counts finished Tests. For example, 2–1–2 means two wins each and one draw.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
+    <dialog id="projected-record" aria-labelledby="record-title">
+      <h2 id="record-title">Projected wins and draws</h2>
+      <p>W–D counts wins and draws in the remaining Tests. It adds up the most likely scores from your series picks, excluding any results already on the board.</p>
+      <p>The percentage is the final points percentage for that record, including current deductions. <b>Avg Pct</b> averages all simulated finishes, so it can differ.</p>
       <form method="dialog"><button>Close</button></form>
     </dialog>
     <dialog id="targets" aria-labelledby="target-title">

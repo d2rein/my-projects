@@ -35,7 +35,7 @@
   function buildDefaultSelections() {
     const defaults = {};
     for (const series of data.series) {
-      defaults[series.id] = getRemainingMatches(series) > 0 ? "even" : "completed";
+      defaults[series.id] = series.historicalPick || (getRemainingMatches(series) > 0 ? "even" : "completed");
     }
     return defaults;
   }
@@ -50,7 +50,7 @@
       const parsed = JSON.parse(raw);
       const merged = structuredClone(defaultSelections);
       for (const [seriesId, value] of Object.entries(parsed)) {
-        if (!(seriesId in merged)) {
+        if (!seriesById.has(seriesId) || seriesById.get(seriesId).historicalPick) {
           continue;
         }
         merged[seriesId] = sanitizeSelection(seriesById.get(seriesId), value);
@@ -237,6 +237,7 @@
 
   function renderCurrentTable() {
     const paths = qualification(currentTable, data.series);
+    const projected = model.projectStandings(currentTable, data.series, getMostLikelyProjectedSeries);
     const tbody = document.getElementById("current-body");
     tbody.innerHTML = currentTable.map((row) => `
       <tr>
@@ -250,6 +251,8 @@
         <td>${row.deductions}</td>
         <td>${row.pct.toFixed(2)}</td>
         <td>${paths[row.teamId].left}</td>
+        <td><strong>${projected[row.teamId].wins}–${projected[row.teamId].draws}</strong>
+          <span class="small-note">(${projected[row.teamId].pct.toFixed(2)}%)</span></td>
         <td>${targets(row, paths[row.teamId], true)}</td>
         <td>${targets(row, paths[row.teamId], false)}</td>
       </tr>
@@ -371,6 +374,7 @@
     const series = seriesById.get(seriesId);
     savedSelections[seriesId] = sanitizeSelection(series, select.value);
     saveSelections();
+    renderCurrentTable();
     renderMatrix();
     renderSeriesTable();
     scheduleSimulation();
@@ -518,6 +522,7 @@
     document.getElementById("reset-picks").addEventListener("click", function () {
       savedSelections = structuredClone(defaultSelections);
       saveSelections();
+      renderCurrentTable();
       renderMatrix();
       renderSeriesTable();
       scheduleSimulation();
