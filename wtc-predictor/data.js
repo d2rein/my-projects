@@ -1,7 +1,7 @@
 window.WTC_DATA = {
   snapshotDate: "2026-12-13",
   snapshotLabel: "13 December 2026",
-  updateCadence: "On opening and every 6 hours while open.",
+  updateCadence: "Weekly and after scheduled Tests.",
   sources: [
     { label: "WTC results", url: "https://en.wikipedia.org/wiki/2025%E2%80%932027_World_Test_Championship" },
     {

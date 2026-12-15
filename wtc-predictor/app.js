@@ -17,6 +17,7 @@
     detail: `Using saved results from ${data.snapshotLabel}.`
   };
   let lastLiveSyncIso = null;
+  let lastSiteCheck = 0;
   let liveRefreshTimer = null;
   let simulationTimer = null;
   let simulationSummary = null;
@@ -213,7 +214,7 @@
   function renderSyncState() {
     const syncPill = document.getElementById("sync-pill");
     syncPill.className = `sync-pill ${liveSyncState.mode}`;
-    syncPill.textContent = liveSyncState.mode === "live" ? "Wikipedia live" : "Saved results";
+    syncPill.textContent = liveSyncState.mode === "live" ? "Verified results" : "Saved results";
     document.getElementById("sync-detail").textContent = buildSyncDetail();
   }
 
@@ -224,12 +225,14 @@
     return `${liveSyncState.detail} Last checked ${formatTimestamp(lastLiveSyncIso)}.`;
   }
 
-  function targets(records, guarantee) {
+  function targets(row, path, guarantee) {
+    const records = guarantee ? path.guarantee : path.contention;
     if (!records.length) return guarantee ? "Cannot guarantee" : "Eliminated";
-    if (!records[0].w && !records[0].d) return guarantee ? "Secured" : "No points needed";
-    return records.map(({ w, d }) =>
-      `<span class="targets">${[w && w+"W", d && d+"D"].filter(Boolean).join(" ")}</span>`
-    ).join(' <span class="small-note">or</span> ');
+    const minimum = Math.min(...records.map(({ w, d }) => 12*w + 4*d));
+    const pct = 100 * (row.points + minimum) / (12 * (row.played + path.left));
+    const label = minimum === 0 ? (guarantee ? "Secured" : "0–0")
+      : records.map(({ w, d }) => `${w}–${d}`).join(" or ");
+    return `<span class="targets">${label}</span> <span class="small-note">(${pct.toFixed(1)}%)</span>`;
   }
 
   function renderCurrentTable() {
@@ -247,8 +250,8 @@
         <td>${row.deductions}</td>
         <td>${row.pct.toFixed(2)}</td>
         <td>${paths[row.teamId].left}</td>
-        <td>${targets(paths[row.teamId].guarantee, true)}</td>
-        <td>${targets(paths[row.teamId].contention, false)}</td>
+        <td>${targets(row, paths[row.teamId], true)}</td>
+        <td>${targets(row, paths[row.teamId], false)}</td>
       </tr>
     `).join("");
   }
@@ -524,6 +527,7 @@
   }
 
   async function syncLiveStatus() {
+    lastSiteCheck = Date.now();
     try {
       const response = await fetch("/api/wtc-live", { headers: { Accept: "application/json" } });
       if (!response.ok) {
@@ -574,7 +578,7 @@
       syncLiveStatus();
       return;
     }
-    const elapsed = Date.now() - Date.parse(lastLiveSyncIso);
+    const elapsed = Date.now() - lastSiteCheck;
     if (elapsed >= LIVE_REFRESH_ON_RETURN_MS) {
       syncLiveStatus();
     }

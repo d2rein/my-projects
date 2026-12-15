@@ -389,7 +389,7 @@
       <div class="status-bar">
         <div>
           <strong>WTC standings</strong>
-          <span class="small-note">Targets show minimum wins and draws from the Tests left. All other Tests count as losses.</span>
+          <span class="small-note">R = remaining Tests. Targets show wins–draws and the lowest final points percentage in brackets.</span>
         </div>
         <div class="small-note" id="sync-detail">Using seeded ICC snapshot.</div>
       </div>
@@ -406,7 +406,7 @@
               <th>Pts</th>
               <th>Ded</th>
               <th>Pct</th>
-              <th>Left</th>
+              <th title="Remaining Tests" aria-label="Remaining Tests">R</th>
               <th>Guarantee top 2 <button class="info" data-info="targets" aria-label="Explain guaranteed qualification">i</button></th>
               <th>In contention <button class="info" data-info="targets" aria-label="Explain contention">i</button></th>
             </tr>
@@ -474,7 +474,7 @@
               <th>Status</th>
               <th>Series</th>
               <th>Tests</th>
-              <th>Left</th>
+              <th title="Remaining Tests" aria-label="Remaining Tests">R</th>
               <th>Category</th>
               <th>Predicted <button class="info" data-info="forecasts" aria-label="Explain predicted scores">i</button></th>
               <th>Projected <button class="info" data-info="forecasts" aria-label="Explain projected scores">i</button></th>
@@ -488,7 +488,7 @@
     <dialog id="forecasts" aria-labelledby="forecast-title">
       <h2 id="forecast-title">Reading the scores</h2>
       <p><b>Predicted</b> is the most likely full series score for your chosen category, ignoring results. It changes when you change the pick. A dash means there’s no pick for a finished series.</p>
-      <p><b>Projected</b> keeps completed Tests and forecasts only those left. It starts equal to Predicted and ends equal to Actual.</p>
+      <p><b>Projected</b> keeps completed Tests and forecasts only those remaining. It starts equal to Predicted and ends equal to Actual.</p>
       <p><b>Actual</b> counts finished Tests. For example, 2–1–2 means two wins each and one draw.</p>
       <form method="dialog"><button>Close</button></form>
     </dialog>
@@ -496,7 +496,7 @@
       <h2 id="target-title">Reaching the final</h2>
       <p><b>Guarantee top 2</b> means the team finishes in the top two even if every other result and any percentage tie-break go against it.</p>
       <p><b>In contention</b> means at least one combination of results leaves the team second or better, including a tie for second. Which opponents you beat can matter. A tie may still require a favourable tie-break.</p>
-      <p>Each alternative is a minimum record for the remaining Tests. For example, 2W 1D from five allows two losses. The calculation uses all scheduled fixtures, 12 points for a win and 4 for a draw. It keeps existing penalties and assumes no new deductions, tied Tests or cancellations.</p>
+      <p>Each alternative is a minimum record for the remaining Tests. For example, 2–1 from five means two wins, one draw and two losses. The percentage in brackets is the lowest final points percentage among the listed records. It is not a probability of qualifying. The calculation uses all scheduled fixtures, 12 points for a win and 4 for a draw. It keeps existing penalties and assumes no new deductions, tied Tests or cancellations.</p>
       <form method="dialog"><button>Close</button></form>
     </dialog>
   </main>

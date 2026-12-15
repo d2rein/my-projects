@@ -86,28 +86,51 @@ const SERIES_MATCH_COUNTS = {
   "27": 2
 };
 
-const CACHE_KEY = "wtc:2025-27:validated:v1";
+const CACHE_KEY = "wtc:2025-27:feed:v2";
+const DAY = 86400000;
 
-export async function onRequestGet({ env, waitUntil }) {
-  const checkedAt = new Date().toISOString();
+// A Test can finish early. Check the morning after days 2–5, plus
+// one catch-up day for delayed reporting. Finished Tests drop out.
+export function nextCheck(liveData, checkedAt) {
+  const today = Date.parse(checkedAt.slice(0, 10));
+  let next = today + 7 * DAY;
+  for (const series of Object.values(liveData.seriesActuals)) {
+    for (const end of series.remainingDates) {
+      const last = Date.parse(end);
+      if (today < last + 2 * DAY) {
+        next = Math.min(next, Math.max(today + DAY, last - 2 * DAY));
+      }
+    }
+  }
+  return new Date(next).toISOString();
+}
+
+export async function onRequestGet({ env }) {
   const store = env.POGO_TRACKER_KV;
-  const saved = await store?.get(CACHE_KEY, "json").catch(() => null);
+  const checkedAt = new Date().toISOString();
+  let saved;
   try {
+    // Never fall through to per-visitor scraping if storage is unavailable.
+    saved = await store.get(CACHE_KEY, "json");
+    if (saved && checkedAt < saved.nextCheckAt) return json(saved);
     const liveData = buildLiveData(await fetchWikiPageData());
-    if (saved && (saved.snapshotDate > liveData.snapshotDate ||
-        saved.standings.some(old => liveData.standings.find(r => r.teamId === old.teamId).played < old.played))) {
+    const previous = saved?.liveData;
+    if (previous && (previous.snapshotDate > liveData.snapshotDate ||
+        previous.standings.some(old => liveData.standings.find(r => r.teamId === old.teamId).played < old.played))) {
       throw new Error("Results went backwards");
     }
-    const serialized = JSON.stringify(liveData);
-    if (store && serialized !== JSON.stringify(saved)) {
-      waitUntil(store.put(CACHE_KEY, serialized));
-    }
-    return json({ ok: true, liveDataAvailable: true, checkedAt, liveData,
-      message: `Results verified against the Wikipedia ladder through ${liveData.snapshotLabel}.` });
+    const payload = { ok: true, liveDataAvailable: true, checkedAt, liveData,
+      nextCheckAt: nextCheck(liveData, checkedAt),
+      message: `Results verified against the Wikipedia ladder through ${liveData.snapshotLabel}.` };
+    await store.put(CACHE_KEY, JSON.stringify(payload));
+    return json(payload);
   } catch (error) {
     console.error("wtc-live sync failed", error);
-    return json({ ok: true, liveDataAvailable: false, checkedAt, liveData: saved,
-      message: "Live results unavailable or inconsistent." });
+    const fallback = { ok: true, liveDataAvailable: false, checkedAt,
+      liveData: saved?.liveData || null, message: "Live results unavailable or inconsistent.",
+      nextCheckAt: new Date(Date.parse(checkedAt) + 6 * 3600000).toISOString() };
+    if (saved !== undefined) await store.put(CACHE_KEY, JSON.stringify(fallback)).catch(console.error);
+    return json(fallback);
   }
 }
 
@@ -122,7 +145,7 @@ async function fetchWikiPageData() {
 
   const response = await fetch(url.toString(), {
     headers: {
-      "User-Agent": "my-projects-wtc-sync/1.0"
+      "User-Agent": "WTC-Predictor/2.0 (https://drein.net/wtc-predictor/)"
     }
   });
   if (!response.ok) {
@@ -162,7 +185,11 @@ export function buildLiveData(html) {
     const played = actual.homeWins + actual.awayWins + actual.draws;
     const matches = SERIES_MATCH_COUNTS[id];
     if (played > matches || seriesActuals[id]) throw new Error("Invalid series " + id);
-    seriesActuals[id] = { ...actual,
+    // Match date ranges, including those crossing month or year boundaries.
+    const ends = Array.from(text.matchAll(/\b\d{1,2}(?: [A-Za-z]+(?: 20\d\d)?)?\s*[–-]\s*(\d{1,2} [A-Za-z]+ 20\d\d)\b/g),
+      m => toIsoDate(m[1])).filter(Boolean);
+    const remainingDates = ends.slice(played, matches);
+    seriesActuals[id] = { ...actual, remainingDates,
       status: !played ? "upcoming" : played === matches ? "completed" : "ongoing",
       stageLabel: !played ? "Upcoming" : played === matches ? "Completed" : "In progress" };
     totals[home].wins += actual.homeWins;

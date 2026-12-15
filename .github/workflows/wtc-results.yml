@@ -1,8 +1,8 @@
 name: Check WTC results
 on:
   schedule:
-    # Daily at 07:17 Brisbane time, including the day after early finishes.
-    - cron: '17 21 * * *'
+    # Daily at 10:17 Brisbane time, to check the shared cache. Only due checks contact Wikipedia.
+    - cron: '17 0 * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
