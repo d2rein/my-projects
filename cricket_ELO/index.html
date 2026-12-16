@@ -43,6 +43,32 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 #fixture-info{overflow-wrap:anywhere}#error{color:#943427}#error:empty{display:none}
 @media(max-width:1030px){.grid{display:flex;flex-direction:column;gap:0}.grid>.panel{width:100%}#forecast{order:-1}}
 @media(max-width:650px){nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-bottom:9px}nav button{padding:9px;border-radius:8px;border:1px solid #ffffff40}main{padding-top:9px}.panel{padding:13px;margin-bottom:10px}h2{font-size:1.52rem}.legend{font-size:.79rem}.legend strong{font-size:1.25rem}td,th{padding:8px 5px}#teams select{padding:8px 4px}#teams{gap:4px}.model .note{font-size:.8rem}#ranks td:nth-child(5),#ranks th:nth-child(5){display:none}.row>.group{max-width:100%}.bar{font-size:.82rem}}
+
+#plot{width:100%;height:clamp(260px,31vw,410px);display:block;touch-action:pan-y;cursor:crosshair}
+#plot text{fill:var(--muted);font:12px system-ui}
+#legend{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px}
+#legend button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:5px 9px;font-size:.81rem}
+#legend button::before{content:'';display:inline-block;width:9px;height:9px;background:var(--team);border-radius:50%;margin-right:6px}
+#legend strong{margin-left:7px}
+#legend [aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.panel .model{margin:10px -5px -5px;border-radius:9px}
+#standings td,#standings th{padding:9px 5px}
+#standings th button{font:inherit;border:0;padding:0;background:none;text-transform:uppercase;color:var(--green);letter-spacing:.03em}
+#standings td:nth-child(2){font-weight:600}
+#standings td:last-child{background:#e8f2ed;color:var(--green);font-weight:700}
+#scroll{position:relative;height:clamp(300px,56vh,650px);overflow:auto;overflow-anchor:none;border:1px solid var(--line);border-radius:10px;overscroll-behavior:contain}
+#fixtures{margin:0;border-collapse:separate;border-spacing:0}
+#fixtures th{position:sticky;top:0;background:#e4ede5;z-index:1}
+#fixtures td{vertical-align:top}
+#fixtures td:nth-child(3){min-width:150px}
+#fixtures summary{padding:0;font-weight:500;color:var(--green)}
+#fixtures details{max-width:440px}
+#fixtures tr[data-upcoming] td{border-top:2px solid var(--green)}
+#fixtures .prediction{font-weight:650;color:var(--green)}
+#fixtures small{display:block;color:var(--muted)}
+.grid{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:stretch}
+@media(max-width:1030px){#forecast{order:0}#ladder:empty{display:none}}
+@media(max-width:650px){#legend button{font-size:.73rem;padding:4px 6px}#legend{gap:4px}#schedule input{width:100%}#standings{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -54,16 +80,18 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 </div></header>
 <main>
 <p id="error" role="alert"></p>
+<section class="panel">
+<div class="row"><h2>Elo history</h2><div class="group"><span id="asof" class="mark"></span><button data-years="1">1yr</button><button data-years="5">5yr</button><button data-years="0">Max</button></div></div>
+<svg id="plot" role="img" aria-label="Team Elo ratings over time"></svg>
+<div class="note">Move across the chart to see ratings by date. Select a team below to hide or show its line.</div>
+<div id="legend"></div>
 <div class="panel model">
 <div class="row"><div class="group"><label for="home"><b>Home advantage</b></label><input type="range" id="home" min="0" max="200" step="5"><output id="value" for="home"></output><button id="reset">Reset</button></div>
-<div class="group"><a href="#schedule">Fixtures</a> · <a href="#archive">Results</a> · <a href="#method">Method &amp; data</a></div></div>
+<div class="group"><a href="#schedule">Fixtures</a> · <a href="#method">Method &amp; data</a></div></div>
 <div id="comparison" class="note"></div></div>
-<div class="grid">
-<section class="panel">
-<div class="row"><h2>Ratings</h2><span id="basis" class="mark"></span></div>
-<div class="shell"><table id="ranks"><thead><tr><th>#</th><th class="left">Team</th><th>Elo</th><th>Change</th><th>Last 20</th><th id="played">Series</th><th>Last</th></tr></thead><tbody></tbody></table></div>
-<p class="note" id="rank-note"></p>
 </section>
+<div class="grid">
+<section class="panel" id="ladder"></section>
 <section class="panel" id="forecast">
 <div class="row"><h2 id="ftitle">Series forecast</h2><button id="next">Next fixture</button></div>
 <div id="teams" class="group">
@@ -74,15 +102,10 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 <div id="odds" aria-live="polite"></div>
 <div id="scores"></div>
 </section></div>
-<section class="panel" id="schedule"><div class="row"><h2>Fixtures</h2><select id="fixture-filter" aria-label="Fixture team"></select></div>
+<section class="panel" id="schedule">
+<div class="row"><h2>Fixtures &amp; results</h2><div class="group"><select id="fixture-filter" aria-label="Filter by team"></select><input id="query" type="search" placeholder="Ground, opponent, year…" aria-label="Search fixtures and results"><button id="jump">Next match</button></div></div>
 <p class="note" id="schedule-text"></p>
-<div class="shell"><table id="fixtures"><thead><tr><th>Date</th><th class="left">Fixture</th><th class="left">Venue / status</th><th>Home</th><th id="drawhead">Draw</th><th>Away</th></tr></thead><tbody></tbody></table></div>
-</section>
-<section class="panel" id="archive">
-<div class="row"><h2>Results archive</h2><div class="group"><select id="view" aria-label="Group results"></select><select id="team" aria-label="Results team"></select><input id="query" type="search" placeholder="Ground, opponent, year…" aria-label="Search results"></div></div>
-<p id="archive-note" class="note"></p>
-<div class="shell"><table class="history" id="results"><thead></thead><tbody></tbody></table></div>
-<div class="row pager"><button id="prev">← Previous</button><span id="page" class="note"></span><button id="more">Next →</button></div>
+<div id="scroll" tabindex="0" role="region" aria-label="Scroll up for results or down for fixtures"><table id="fixtures"><thead><tr><th>Date</th><th class="left">Matchup</th><th class="left">Details</th><th>Home</th><th id="drawhead">Draw</th><th>Away</th><th>Predicted</th><th>Actual</th></tr></thead><tbody></tbody></table></div>
 </section>
 <section class="panel" id="method">
 <h2>Method &amp; data</h2>
@@ -94,13 +117,14 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 <p>The home slider replays the archive. The error compares expected match scores with observed results, using the central forecast for men’s Tests. Model settings were selected using historical results. Past accuracy may not carry over to future matches.</p>
 </details>
 <details><summary>Sources, coverage and limitations</summary>
-<p>Snapshot compiled 16 December 2026. Fixtures and ratings do not refresh automatically. Future forecasts use current ratings and do not simulate intervening tours. Dates and provisional series can change.</p>
+<p>Snapshot compiled 16 December 2026. Men’s WTC scores use the predictor’s shared results feed. Other fixtures and innings remain a snapshot. Future forecasts use current ratings and do not simulate intervening tours. Dates and provisional series can change.</p>
 <p>Men’s Tests use <a href="https://www.howstat.com/Cricket/Statistics/Matches/MatchList.asp">HowSTAT</a> series and match records, scorecards and <a href="https://www.kaggle.com/datasets/abhijeet0706/cricket-test-match-inningswise-between-19002021">historical innings data</a>. Women’s Tests use <a href="https://en.wikipedia.org/wiki/Women%27s_Test_cricket">international tour scorecards</a>. Big Bash records include the <a href="https://en.wikipedia.org/wiki/Big_Bash_League">BBL</a> and <a href="https://en.wikipedia.org/wiki/Women%27s_Big_Bash_League">WBBL</a> season archives. Historical series are grouped by tour and opponent. Multi-team events use separate head-to-head groups or standalone matches.</p>
 <p>Contains information from <a href="https://cricsheet.org/">Cricsheet</a> under the <a href="https://opendatacommons.org/licenses/by/1-0/">Open Data Commons Attribution Licence</a>. Additional data adapted from Wikipedia under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The historical innings dataset is available under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a id="download" download>Download this competition’s data</a> · <a href="./sources.txt">Full source index</a>.</p>
 <p>Schedules use the <a href="https://en.wikipedia.org/wiki/International_cricket_in_2026%E2%80%9327">international calendar</a>, the <a href="https://en.wikipedia.org/wiki/2027%E2%80%932029_World_Test_Championship">2027–29 WTC schedule</a> and season pages. Historical venue names and innings notation vary. Some scores are partial, especially rain-affected matches. A series score reads home wins – draws – away wins, including tied Tests in the middle.</p>
 </details>
 </section>
 </main>
-<script type="module" src="./app.mjs?v=2"></script>
+<script src="/wtc-predictor/data.js?v=d226f29cea59"></script>
+<script type="module" src="./app.mjs?v=3"></script>
 </body>
 </html>

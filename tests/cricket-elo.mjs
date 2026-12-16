@@ -93,3 +93,52 @@ const next=predict(first,presets.wbbl,{...fixture,nextSeason:true});
 near(next.gap,predict(first,presets.wbbl,fixture).gap*.25);
 near(replay(sample,presets.wbbl).history.at(-1).p[0],next.p[0]);
 console.log('Published model regressions passed');
+
+import {championship,integrate,wtcLadder,bashLadder} from '../cricket_ELO/standings.mjs';
+globalThis.window={};
+await import('../wtc-predictor/data.js');
+const wtc=window.WTC_DATA;
+const archive=key=>JSON.parse(readFileSync(new URL('../cricket_ELO/'+key+'.json',import.meta.url)));
+const mt=archive('mt');
+const feed={snapshotDate:'2026-12-21',deductions:wtc.deductions,
+  seriesActuals:Object.fromEntries(wtc.series.map(s=>[s.id,{...s.actual}]))};
+const check=(data,played)=>{
+  const {rows,fixtures}=integrate(mt,data);
+  const run=replay(rows,presets.mt);
+  const forecast=f=>predict(run,presets.mt,f,f.record);
+  const table=wtcLadder(data,fixtures,forecast);
+  assert.equal(table.length,9);
+  assert.equal(table.find(t=>t.name==='Australia').r,9-played);
+  const f=fixtures.find(f=>f.wtcId===21);
+  if (played===4) {
+    assert.ok(!f);
+    assert.equal(rows.filter(r=>r.group==='0891').length,1);
+    assert.equal(run.history.find(r=>r.group==='0891').games.length,4);
+    assert.equal(run.teams.get('Australia').last,'2027-01-08');
+  } else {
+    assert.equal(sum(f.record),played);
+    assert.ok(forecast(f).scores.every(t=>t.key.split('-').every((v,i)=>Number(v)>=f.record[i])));
+  }
+};
+check(wtc,1);
+feed.seriesActuals[21].homeWins=1;
+const partial=championship(wtc,feed);
+check(partial,2);
+assert.equal(championship(partial,{...feed,snapshotDate:'2026-12-01'}),partial);
+const complete=structuredClone(feed);
+complete.snapshotDate='2027-01-08';
+Object.assign(complete.seriesActuals[21],{homeWins:2,awayWins:1,results:['D','AUS','NZ','AUS'],endDates:['2026-12-13','2026-12-21','2026-12-30','2027-01-08']});
+check(championship(partial,complete),4);
+for(const key of ['bbl','wbbl']) {
+  const data=archive(key),settings=presets[key],run=replay(units(data,false),settings);
+  const {table,complete}=bashLadder(key,data,run,settings);
+  assert.equal(table.length,8);
+  near(sum(table.map(t=>t.projected)),80);
+  near(sum(table.map(t=>t.expectedWins)),40);
+  assert.ok(table.every(t=>t.w+t.d+t.l+t.r===10));
+  assert.equal(complete,key==='wbbl');
+  assert.equal(table[0].name,'Sydney Sixers');
+  assert.equal(table[0].points,complete?18:2);
+  assert.ok([...run.teams.values()].every(t=>t.timeline.at(-1)[1]===t.rating));
+}
+console.log('Dashboard fixtures and ladder checks passed');

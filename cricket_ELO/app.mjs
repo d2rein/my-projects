@@ -1,4 +1,6 @@
-import {presets,predict,units,replay} from './elo.mjs?v=2';
+import {presets,predict,distribution,units,replay} from './elo.mjs?v=3';
+import {championship,integrate,wtcLadder,bashLadder} from './standings.mjs?v=3';
+import {chart} from './history.mjs?v=3';
 
 const $=id=>document.getElementById(id);
 const pct=x=>(x*100).toFixed(1)+'%';
@@ -8,14 +10,16 @@ const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 const date=d=>!d?'TBC':d.length===4?d:new Date(d.slice(0,10)+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 const when=d=>d?.length===7?new Date(d+'-01T00:00:00Z').toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}):date(d);
 const options=names=>names.map(name=>`<option>${escape(name)}</option>`).join('');
-let key,data,test,rows,settings,run,baseline,chosen,page,full=false,loading=0;
+let key,data,test,rows,settings,run,baseline,chosen,full=false,loading=0;
 
+const drawHistory=chart($('plot'),$('legend'),$('asof'));
+let wtc=window.WTC_DATA,verified=false,schedule=[],archive=[],sort='rank',direction=1;
 const isKnown=f=>f.a!=='TBD' && f.b!=='TBD' && f.n>0;
 const names=f=>f.a+' v '+f.b;
 const isTeam=(f,t)=>!t||f.a===t||f.b===t;
 const futureSeason=f=>key==='wbbl' && (f ? Number(f.date?.slice(0,4))>Number(data.matches.at(-1).group.slice(0,4)) : !data.fixtures.length);
 const forecast=f=>{
-  const record=f.group?rows.find(u=>u.group===f.group)?.record:null;
+  const record=f.record?.some(Boolean)?f.record:null;
   return {record,...predict(run,settings,{...f,nextSeason:f.nextSeason??futureSeason(f)},record||undefined)};
 };
 
@@ -39,19 +43,16 @@ async function load(next) {
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
   history.replaceState(null,'','?competition='+key);
   $('download').href=url;
-  rows=units(data,test);
-  baseline=replay(rows,{...settings,home:0}).mse;
+  prepare();
+
   const teams=[...new Set(data.matches.flatMap(m=>[m.a,m.b]))].sort();
   $('a').innerHTML=$('b').innerHTML=options(teams);
-  $('fixture-filter').innerHTML=$('team').innerHTML='<option value="">All teams</option>'+options(teams);
-  $('view').innerHTML=options(test?['Series','Matches']:['Matches','Seasons']);
+  $('fixture-filter').innerHTML='<option value="">All teams</option>'+options(teams);
   $('query').value='';
   $('length').hidden=!test;
   $('season-option').hidden=key!=='wbbl';
   $('length').innerHTML=[1,2,3,4,5,6].map(n=>`<option value="${n}">${n} Test${n===1?'':'s'}</option>`).join('');
   $('home').value=settings.home;
-  $('basis').textContent=test?'After each series':'After each match';
-  $('played').textContent=test?'Series':'Rated';
   $('ftitle').textContent=test?'Series forecast':'Match forecast';
   $('coverage').textContent=`${data.matches.length.toLocaleString('en-US')} matches · ${test?rows.length+' series including one-offs':new Set(rows.map(r=>r.group)).size+' seasons'} · Match starts ${when(data.matches[0].date)} – ${when(data.matches.at(-1).date)}`;
   $('method-text').textContent={
@@ -60,7 +61,6 @@ async function load(next) {
     bbl:'BBL uses K = 10 per decided match and keeps the full rating between seasons. The default home advantage is 30 points.',
     wbbl:'WBBL uses K = 30 per decided match, doubled for each team’s first three decisions of the season. Teams keep 25% of their difference from 1,500 each new season. The default home advantage is 70 points.'
   }[key];
-  $('rank-note').textContent=test?'Change is from the last completed series. The last column shows the year of that update. One-off Tests count as a series.':'Change is from the last rated match. The last column shows the year. No-results do not move ratings.';
   $('schedule-text').textContent={
     mt:'Select a matchup to explore exact scores. Later WTC tours are provisional. Only published opponents and lengths are shown.',
     wt:'The next published women’s Tests. There is no equivalent women’s WTC fixture list.',
@@ -68,37 +68,66 @@ async function load(next) {
     wbbl:'The 2026–27 season is complete. No verified 2027–28 draw was available at the snapshot. Use the match calculator for a hypothetical fixture.'
   }[key];
   $('drawhead').hidden=!test;
-  $('next').hidden=!data.fixtures.some(isKnown);
-  page=0;
-  select(data.fixtures.find(isKnown) || null);
-  recalc();
+  $('schedule-text').textContent+=' Scroll up for earlier results. Historical predictions replay the model before each '+(test?'series. Scores are home wins – draws – away wins.':'match.');
+  sort='rank';direction=1;
+  select(schedule.find(isKnown) || null);
+  recalc(true);
+  if (key==='mt') sync();
 }
 
 function select(f) {
   chosen=f;
   full=false;
-  $('a').value=f?.a || 'Sydney Sixers';
-  $('b').value=f?.b || 'Perth Scorchers';
+  $('a').value=f?.a || (test?'Australia':'Sydney Sixers');
+  $('b').value=f?.b || (test?'England':'Perth Scorchers');
   $('length').value=f?.n||1;
   $('neutral').checked=!!f?.neutral;
   $('new-season').checked=futureSeason(f);
 }
-function spark(path) {
-  const p=path.slice(-21),min=Math.min(...p),span=Math.max(1,Math.max(...p)-min);
-  const points=p.map((v,i)=>[i*82/(p.length-1||1),23-21*(v-min)/span].join(',')).join(' ');
-  return `<svg width="84" height="26" viewBox="-1 0 84 26" aria-label="Recent Elo trend"><polyline fill="none" stroke="${p.at(-1)>=p[0]?colors[0]:'#b05537'}" stroke-width="2" points="${points}"/></svg>`;
+function prepare() {
+  if (key==='mt') ({rows,fixtures:schedule}=integrate(data,wtc));
+  else {rows=units(data,test);schedule=data.fixtures;}
+  baseline=replay(rows,{...settings,home:0}).mse;
+  $('next').hidden=!schedule.some(isKnown);
+  $('jump').textContent=schedule.length?'Next match':'Latest result';
 }
-function recalc() {
+
+let checking=false,lastCheck=0;
+async function sync() {
+  if (checking || key!=='mt') return;
+  checking=true;lastCheck=Date.now();
+  try {
+    const response=await fetch('/api/wtc-live',{headers:{Accept:'application/json'}});
+    if(!response.ok) throw Error();
+    const payload=await response.json();
+    const next=championship(wtc,payload.liveData);
+    verified=payload.liveDataAvailable && next!==wtc;
+    if (key!=='mt') {wtc=next;return;}
+    const changed=next.snapshotDate!==wtc.snapshotDate || next.series.some((s,i)=>
+      ['homeWins','draws','awayWins'].some(k=>s.actual[k]!==wtc.series[i].actual[k])) ||
+      next.teams.some(t=>next.deductions[t.id]!==wtc.deductions[t.id]);
+    if (!changed) return;
+    const id=chosen?.wtcId;
+    wtc=next;
+    prepare();
+    if (id) select(schedule.find(f=>f.wtcId===id)||schedule.find(isKnown));
+    recalc(false,true);
+  } catch { verified=false; }
+  finally {checking=false;if(key==='mt') ladder();}
+}
+setInterval(sync,6*3600000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && Date.now()-lastCheck>3600000) sync()});
+
+function recalc(reset=false,jump=false) {
   settings.home=Number($('home').value);
   $('value').textContent='+'+settings.home;
   run=replay(rows,settings);
   $('comparison').textContent=`Historical mean squared error · ${run.mse.toFixed(4)} at +${settings.home} vs ${baseline.toFixed(4)} at +0 base advantage. Lower is better. Default +${presets[key].home}.`;
-  $('ranks').tBodies[0].innerHTML=[...run.teams.values()].sort((a,b)=>b.rating-a.rating).map((r,i)=>
-    `<tr><td>${i+1}</td><td class="left"><button class="text" data-team="${escape(r.name)}">${escape(r.name)}</button></td>
-    <td><b>${Math.round(r.rating)}</b></td><td class="${r.change>=0?'good':'bad'}">${signed(r.change)}</td><td>${spark(r.path)}</td><td>${r.played}</td><td>${r.last?.slice(0,4)||'—'}</td></tr>`).join('');
+  drawHistory(run,rows,reset);
+  ladder();
+  archive=run.history.filter(u=>!u.open).sort((a,b)=>a.date.localeCompare(b.date)).map(historyRow);
   showForecast();
-  fixtures();
-  archive();
+  fixtures(reset||jump);
 }
 
 function showForecast() {
@@ -124,75 +153,102 @@ function showForecast() {
   if ($('expand')) $('expand').onclick=()=>{full=!full;showForecast()};
 }
 
-function fixtures() {
-  const filter=$('fixture-filter').value;
-  $('fixture-filter').hidden=$('fixtures').hidden=!data.fixtures.length;
-  if (!data.fixtures.length) {
-    $('fixtures').tBodies[0].replaceChildren();
-    return;
-  }
-  $('fixtures').tBodies[0].innerHTML=data.fixtures.map((f,i)=>{
-    if (!isTeam(f,filter)) return '';
-    const known=isKnown(f), odds=known?forecast(f).odds:[];
-    const label=f.a==='TBD'?f.label:names(f);
-    return `<tr class="${f===chosen?'current':''}"><td>${when(f.date)}</td><td class="left">${known?`<button class="text" data-f="${i}">${escape(label)}</button>`:escape(label)}
-    ${test&&f.a!=='TBD'?`<br><small>${f.n?f.n+' Test'+(f.n===1?'':'s'):'Length TBC'}${f.group?' · in progress':''}</small>`:''}</td>
-    <td class="left">${escape(test?f.label:(f.grounds[0]||'TBC'))}${f.neutral?' · neutral':''}</td>
-    ${[0,1,2].map(j=>!test&&j===1?'':`<td>${known?pct(odds[j]):'—'}</td>`).join('')}</tr>`;
-  }).join('')||'<tr><td colspan="6">No published fixtures for this team.</td></tr>';
+function ladder() {
+  const box=$('ladder');
+  if(key==='wt'){box.replaceChildren();return;}
+  const men=key==='mt';
+  const {season,complete,table}=men?{table:wtcLadder(wtc,schedule,forecast)}:bashLadder(key,data,run,settings);
+  const title=men?'WTC 2025–27':key.toUpperCase()+' '+season;
+  const order=column=>sort===column?(direction===1?' ↓':' ↑'):' ↕';
+  const metric=men?'PCT':'pts';
+  const head=(column,label)=>`<th aria-sort="${sort===column?(direction===1?'descending':'ascending'):'none'}"><button data-sort="${column}">${label} ${metric}${order(column)}</button></th>`;
+  const value=v=>men?v.toFixed(2)+'%':v;
+  const note=men?`${verified?'Verified':'Saved'} WTC scores through ${when(wtc.snapshotDate)}. Includes deductions. Projected PCT uses Elo for remaining Tests.`:
+    complete?'Final league points and preseason expected points, using opening ratings and the full league schedule. Finals excluded.':
+    'Projected points include points earned and two times the expected remaining wins. Finals excluded.';
+  box.innerHTML=`<div class="row"><h2>${title}</h2><span class="mark">${complete?'League complete':'Standings'}</span></div>
+  <div class="shell"><table id="standings"><thead><tr><th>#</th><th class="left">Team</th><th>W</th><th>${men?'D':'NR'}</th><th>L</th><th title="Remaining">R</th><th>${men?'Pts':'NRR'}</th>${head('rank',complete?'Final':'Now')}${men?'':'<th title="Expected total wins">Exp W</th>'}${head('projectedRank',complete?'Preseason':'Projected')}</tr></thead>
+  <tbody>${table.sort((a,b)=>direction*(a[sort]-b[sort])).map(t=>`<tr><td>${t[sort]}</td><td class="left">${escape(t.name)}</td><td>${t.w}</td><td>${t.d}</td><td>${t.l}</td><td>${t.r}</td><td>${men?t.points:t.nrr?.toFixed(3)??'—'}</td><td>${value(t.current)}</td>${men?'':'<td>'+t.expectedWins.toFixed(1)+'</td>'}<td>${value(men?t.projected:t.projected.toFixed(1))}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">${note} Select a points or percentage heading to sort. R = remaining.${men?'':' Exp W = expected wins.'}</p>
+  ${men?'<a href="/wtc-predictor/">Open WTC predictor ↗</a>':''}`;
 }
+$('ladder').onclick=e=>{
+  const col=e.target.dataset.sort;
+  if(!col)return;
+  direction=sort===col?-direction:1;
+  sort=col;ladder();
+  $('ladder').querySelector('[data-sort="'+col+'"]').focus({preventScroll:true});
+};
 
 function matchLine(m) {
+  if(m.feed) return '<p>WTC feed · '+escape(m.win==='D'?'Draw':m.win+' won')+'</p>';
   const inn=m.innings.map(([team,score])=>team+' '+score).join(' · ');
-  return `<p><b>${when(m.date)}</b> · ${escape(m.ground)}${m.neutral?' · neutral':''}<br>${escape(m.result)}<br><small>${escape(inn||'No innings recorded')}</small></p>`;
+  return `<p><b>${when(m.date)}</b> · ${escape(m.ground)}<br>${escape(m.result)}<br><small>${escape(inn||'No innings recorded')}</small></p>`;
 }
-function archive() {
-  const t=$('team').value,q=$('query').value.trim().toLowerCase(), mode=$('view').value;
-  const matches=m=>isTeam(m,t)&&(!q||[m.a,m.b,m.date,m.ground,m.result].join(' ').toLowerCase().includes(q));
-  const table=$('results');
-  let list,headers;
-  if (mode==='Seasons') {
-    const seasons=new Map();
-    for (const r of run.history) {
-      if (!seasons.has(r.group)) seasons.set(r.group,[]);
-      seasons.get(r.group).push(r);
-    }
-    list=[...seasons].reverse().map(([year,all])=>({year,all,games:all.filter(matches)})).filter(s=>s.games.length);
-    headers=['Season','Matches','Final','Winner'];
-  } else if(mode==='Matches'&&test) {
-    list=data.matches.filter(matches).reverse();
-    headers=['Date','Match','Result & innings','Ground'];
-  } else {
-    list=run.history.filter(u=>u.games.some(matches)).reverse();
-    headers=[test?'Start':'Date','Matchup',test?'Score & match details':'Result & innings','Elo Δ · first team'];
+function historyRow(u) {
+  const n=u.record.reduce((s,x)=>s+x,0);
+  const out=key==='mt'?predict({assess:()=>u},settings,{n}):distribution(u.p,n||1);
+  const result=test?(n?u.record.join('–'):'No result'):u.win==='-'?'No result':u.win==='D'?'Tie':u.win;
+  const caption=test?u.games.length+' Test'+(u.games.length===1?'':'s'):u.ground;
+  const detail=`<details><summary>${escape(caption)}</summary>${u.games.map(matchLine).join('')}<small>Home Elo change ${signed(u.change)}</small></details>`;
+  return {u,search:[u.date,names(u),u.group,...u.games.flatMap(m=>[m.ground,m.result])].join(' ').toLowerCase(),
+    html:tableRow(u,detail,n||!test?out:null,result)};
+}
+function tableRow(f,detail,out,result,index) {
+  const upcoming=index!==undefined;
+  const label=escape(f.a==='TBD'?f.label:names(f));
+  const title=upcoming&&isKnown(f)?`<button class="text" data-f="${index}">${label}</button>`:label;
+  const prediction=!out?'—':test?out.scores[0].key.replaceAll('-','–'):
+    Math.abs(out.odds[0]-out.odds[2])<1e-10?'Even':escape(out.odds[0]>out.odds[2]?f.a:f.b);
+  return `<tr ${upcoming?'data-index="'+index+'"':''}><td>${f.estimated?'≈ ':''}${when(f.date)}</td><td class="left">${title}
+    <small>${upcoming?(f.record?.some(Boolean)?'In progress':test?(f.n?f.n+' Test'+(f.n===1?'':'s'):'Length TBC'):''):test?'Completed':escape(f.group)}</small></td>
+    <td class="left">${detail}</td>${(test?[0,1,2]:[0,2]).map(j=>'<td>'+(out?pct(out.odds[j]):'—')+'</td>').join('')}
+    <td class="prediction">${prediction}</td><td>${escape(result)}</td></tr>`;
+}
+function highlight() {
+  $('fixtures').querySelector('.current')?.classList.remove('current');
+  $('fixtures').querySelector('[data-index="'+schedule.indexOf(chosen)+'"]')?.classList.add('current');
+}
+function jumpToNext() {
+  const box=$('scroll'),target=$('fixtures').querySelector('[data-index]');
+  const table=$('fixtures');
+  table.style.marginBottom='';
+  if (target) {
+    target.setAttribute('data-upcoming','');
+    const tail=table.offsetHeight-target.offsetTop;
+    table.style.marginBottom=Math.max(0,box.clientHeight-table.tHead.offsetHeight-tail)+'px';
   }
-  $('archive-note').textContent='Select a result for innings totals. '+(mode==='Series'?'Scores show home wins, draws and away wins.':mode==='Seasons'?'Expand a season to see the matching games.':'Scores use runs/wickets. A trailing d means declared.');
-  table.tHead.innerHTML='<tr>'+headers.map((h,j)=>`<th class="${j===2?'left':''}">${h}</th>`).join('')+'</tr>';
-  const size=20;
-  table.tBodies[0].innerHTML=list.slice(page*size,(page+1)*size).map(u=>{
-    if (mode==='Seasons') {
-      const final=u.all.at(-1), open=data.fixtures.length&&u.year===data.matches.at(-1).group;
-      return `<tr><td>${u.year}</td><td>${u.games.length}</td><td><details><summary>${open?'Season in progress':escape(names(final))}</summary>${u.games.map(matchLine).join('')}</details></td><td>${open?'Pending':escape(final.win)}</td></tr>`;
-    }
-    const games=u.games||[u], line=mode==='Series'?u.record.join('–')+(u.open?' · in progress':''):u.result;
-    return `<tr><td>${when(u.date)}</td><td>${escape(names(u))}</td>
-      <td><details><summary>${escape(line)}</summary>${games.map(matchLine).join('')}</details></td>
-      <td>${!u.games?escape(u.ground):u.open||u.win==='-'||(!test&&u.win==='D')?'—':signed(u.change)}</td></tr>`;
-  }).join('')||'<tr><td colspan="4">No matching results</td></tr>';
-  $('prev').disabled=!page;
-  $('more').disabled=(page+1)*size>=list.length;
-  $('page').textContent=list.length?`${page*size+1}–${Math.min((page+1)*size,list.length)} of ${list.length}`:'0 results';
+  if (!target && !$('fixtures').querySelector('details')) {box.scrollTop=0;return;}
+  box.scrollTop=target?target.offsetTop-$('fixtures').tHead.offsetHeight:box.scrollHeight;
 }
-
+function fixtures(jump=false) {
+  const filter=$('fixture-filter').value,q=$('query').value.trim().toLowerCase();
+  $('fixtures').style.marginBottom='';
+  const past=archive.filter(r=>isTeam(r.u,filter)&&r.search.includes(q)).map(r=>r.html);
+  const next=schedule.map((f,i)=>{
+    if(!isTeam(f,filter)||![f.date,names(f),f.label,...f.grounds,...(f.playedGames||[]).map(m=>m.ground)].join(' ').toLowerCase().includes(q))return '';
+    const detail=escape(test?f.label:f.grounds[0]||'TBC')+(f.neutral?' · neutral':'')+
+      (f.playedGames?.length?`<details><summary>Played</summary>${f.playedGames.map(matchLine).join('')}</details>`:'')+
+      (test&&f.grounds.length?`<details><summary>Venues</summary>${f.grounds.map(g=>'<p>'+escape(g)+'</p>').join('')}</details>`:'');
+    return tableRow(f,detail,isKnown(f)?forecast(f):null,f.record?.some(Boolean)?f.record.join('–'):'—',i);
+  });
+  $('fixtures').tBodies[0].innerHTML=past.concat(next).join('')||'<tr><td colspan="8">No matching games</td></tr>';
+  highlight();
+  if(jump && (filter||q) && !next.some(Boolean)) $('scroll').scrollTop=0;
+  else if(jump)jumpToNext();
+  else $('fixtures').querySelector('[data-index]')?.setAttribute('data-upcoming','');
+}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>load(b.dataset.key));
-$('home').oninput=recalc;
-$('reset').onclick=()=>{$('home').value=presets[key].home; recalc()};
-$('fixture-filter').onchange=fixtures;
-$('next').onclick=()=>{select(data.fixtures.find(isKnown));showForecast();fixtures()};
+$('home').oninput=()=>recalc();
+$('reset').onclick=()=>{$('home').value=presets[key].home;recalc()};
+$('fixture-filter').onchange=()=>fixtures(true);
+$('query').oninput=()=>fixtures(true);
+$('jump').onclick=()=>{$('fixture-filter').value=$('query').value='';fixtures(true)};
+$('next').onclick=()=>{select(schedule.find(isKnown));showForecast();highlight();jumpToNext()};
 $('fixtures').onclick=e=>{
   if (!e.target.hasAttribute('data-f')) return;
-  select(data.fixtures[Number(e.target.dataset.f)]);
-  showForecast();fixtures();$('forecast').scrollIntoView({block:'start'});
+  select(schedule[Number(e.target.dataset.f)]);
+  showForecast();highlight();$('forecast').scrollIntoView({block:'start'});
 };
 for (const id of ['a','b','length','neutral','new-season']) $(id).onchange=()=>{
   if ($('a').value===$('b').value) {
@@ -200,15 +256,7 @@ for (const id of ['a','b','length','neutral','new-season']) $(id).onchange=()=>{
     other.selectedIndex=other.selectedIndex===0?1:0;
   }
   if (id!=='neutral') chosen=null;
-  full=false;showForecast();fixtures();
+  full=false;showForecast();highlight();
 };
-$('ranks').onclick=e=>{
-  if (!e.target.dataset.team) return;
-  $('team').value=e.target.dataset.team;
-  $('query').value='';page=0;archive();$('archive').scrollIntoView();
-};
-for (const id of ['team','view','query']) $(id).oninput=()=>{page=0;archive()};
-$('prev').onclick=()=>{page--;archive();$('archive').scrollIntoView()};
-$('more').onclick=()=>{page++;archive();$('archive').scrollIntoView()};
 const requested=new URLSearchParams(location.search).get('competition');
 load(Object.hasOwn(presets,requested)?requested:'mt');
