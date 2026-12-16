@@ -175,8 +175,10 @@ export function buildLiveData(html) {
     if (!id) continue;
     const text = collapseText(section.slice(end));
     const actual = { homeWins: 0, awayWins: 0, draws: 0 };
+    const results = [];
     // Penalties can leave the two sides of a drawn Test with unequal points.
     for (const match of text.matchAll(/Match drawn|(Australia|Bangladesh|England|India|New Zealand|Pakistan|South Africa|Sri Lanka|West Indies) won by/gi)) {
+      results.push(match[1] ? TEAM_NAME_TO_ID[match[1]] : "D");
       if (!match[1]) actual.draws++;
       else if (TEAM_NAME_TO_ID[match[1]] === home) actual.homeWins++;
       else if (TEAM_NAME_TO_ID[match[1]] === away) actual.awayWins++;
@@ -189,7 +191,7 @@ export function buildLiveData(html) {
     const ends = Array.from(text.matchAll(/\b\d{1,2}(?: [A-Za-z]+(?: 20\d\d)?)?\s*[–-]\s*(\d{1,2} [A-Za-z]+ 20\d\d)\b/g),
       m => toIsoDate(m[1])).filter(Boolean);
     const remainingDates = ends.slice(played, matches);
-    seriesActuals[id] = { ...actual, remainingDates,
+    seriesActuals[id] = { ...actual, results, endDates: ends.slice(0, matches), remainingDates,
       status: !played ? "upcoming" : played === matches ? "completed" : "ongoing",
       stageLabel: !played ? "Upcoming" : played === matches ? "Completed" : "In progress" };
     totals[home].wins += actual.homeWins;

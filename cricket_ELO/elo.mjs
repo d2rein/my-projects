@@ -53,7 +53,7 @@ function fixedReplay(rows,{home,k,draw}) {
   const teams = new Map(), history = [];
   let error=0, count=0;
   function side(name) {
-    if (!teams.has(name)) teams.set(name,{name,rating:1500,played:0,path:[1500],change:0});
+    if (!teams.has(name)) teams.set(name,{name,rating:1500,played:0,path:[1500],timeline:[],change:0});
     return teams.get(name);
   }
   for (const u of rows) {
@@ -73,6 +73,7 @@ function fixedReplay(rows,{home,k,draw}) {
         team.played++;
         team.last=u.end;
         team.path.push(team.rating);
+        team.timeline.push([team.last,team.rating]);
       }
     }
     history.push({...u,p,change});
@@ -101,7 +102,7 @@ function adaptiveReplay(rows, settings) {
   function team(name) {
     if (!teams.has(name)) {
       const rating=established.has(name)?1500:1000;
-      teams.set(name,{name,rating,variance:200**2,played:0,path:[rating],change:0});
+      teams.set(name,{name,rating,variance:200**2,played:0,path:[rating],timeline:[],change:0});
     }
     return teams.get(name);
   }
@@ -133,6 +134,7 @@ function adaptiveReplay(rows, settings) {
         t.path.push(t.rating);
         t.played++;
         t.last=new Date(end*86400000).toISOString().slice(0,10);
+        t.timeline.push([t.last,t.rating]);
       }
       for (const m of u.games) draws.push(Number(m.win==='D'));
       if (draws.length>250) draws.splice(0,draws.length-250);
@@ -167,7 +169,7 @@ function adaptiveReplay(rows, settings) {
     });
     row.change=updates[0][1];
     const final=games.at(-1).date, finish=finishes[u.group+'/'+final];
-    const end=finish?day(finish):day(final)+4;
+    const end=u.completedDate?day(u.completedDate):finish?day(finish):day(final)+4;
     pending.push({u:{...u,games},end,n,residual,updates});
     pending.sort((x,y)=>x.end-y.end);
     error+=w*(1-e)**2+d*(.5-e)**2+l*e**2;
@@ -181,7 +183,7 @@ function bashReplay(rows,settings) {
   const teams=new Map(),history=[];
   let season,previous,error=0,count=0,updates=[];
   function team(name) {
-    if (!teams.has(name)) teams.set(name,{name,rating:1500,path:[1500],played:0,seasonGames:0,change:0});
+    if (!teams.has(name)) teams.set(name,{name,rating:1500,path:[1500],timeline:[],played:0,seasonGames:0,change:0});
     return teams.get(name);
   }
   function settle() {
@@ -190,6 +192,7 @@ function bashReplay(rows,settings) {
       t.rating+=change;
       t.path.push(t.rating);
       t.last=previous;
+      t.timeline.push([t.last,t.rating]);
       t.played++;
     }
     updates=[];
@@ -201,6 +204,7 @@ function bashReplay(rows,settings) {
       for (const t of teams.values()) {
         t.rating=1500+settings.carry*(t.rating-1500);
         t.seasonGames=0;
+        if (settings.carry!==1) t.timeline.push([u.date,t.rating]);
       }
       season=u.group;
     }
