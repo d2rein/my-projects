@@ -69,7 +69,7 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 <div id="teams" class="group">
 <select id="a" aria-label="Home team"></select><span>v</span><select id="b" aria-label="Away team"></select>
 </div>
-<div class="row"><div class="group"><select id="length" aria-label="Series length"></select><label><input type="checkbox" id="neutral"> Neutral ground</label></div><span class="note" id="rating-gap"></span></div>
+<div class="row"><div class="group"><select id="length" aria-label="Series length"></select><label><input type="checkbox" id="neutral"> Neutral ground</label><label id="season-option" hidden><input type="checkbox" id="new-season"> Next WBBL season</label></div><span class="note" id="rating-gap"></span></div>
 <p id="fixture-info" class="note"></p>
 <div id="odds" aria-live="polite"></div>
 <div id="scores"></div>
@@ -88,9 +88,10 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 <h2>Method &amp; data</h2>
 <p id="method-text"></p>
 <details><summary>Home advantage and historical fit</summary>
-<p>Each competition starts at 1,500. The home side gets a temporary Elo boost for the forecast. Neutral venues get zero. Big Bash uses venue locality and published home designations where available. A nominal host can still be playing away from its usual ground. This first model does not infer spin, bounce or seam from the venue.</p>
-<p>The default home value minimises historical mean squared error on a grid from 0 to 200 in steps of 10. Each forecast uses ratings available before the series or match. The home setting was fitted across the full archive, so this is an in-sample comparison. Lower error is better. Women’s Tests have a small, irregular sample. Inactive teams retain their last rating.</p>
-<p>In Tests, the Davidson draw model starts with the displayed draw rate at equal strength and reduces it as the strength gap widens. Expected score equals win probability plus half the draw probability. An Elo change is K times actual minus expected score, with results averaged over a Test series. A tie counts as half. Big Bash uses the official winner after a tiebreak and skips no-results. Winning margins have no weight yet.</p>
+<p>Ratings start at 1,500 except for the newer men’s Test sides. Sri Lanka, Zimbabwe, Bangladesh, Ireland and Afghanistan start at 1,000. A neutral ground removes the base, regional and individual home and travel adjustments. Men’s Tests retain the historical matchup effect. Big Bash uses ground locality and designated hosts, which can be approximate.</p>
+<p>Men’s Test uncertainty starts at 200 points and grows between series. Longer series carry more weight, in proportion to the square root of the number of Tests. Draws in the last 250 rated Tests set the equal-strength draw rate, smoothed with 15 draws in 50 extra Tests. The model averages three whole-tour forecasts with rating offsets of −150, 0 and +150, weighted 25%, 50% and 25%. Completed Tests in an ongoing series stay fixed.</p>
+<p>Test ratings update once per completed series. Wins count as one and draws or ties as half. The Davidson formula reduces draws for uneven matchups. Big Bash uses the official winner and skips unresolved ties and no-results. Victory margins and player data do not affect the ratings.</p>
+<p>The home slider replays the archive. The error compares expected match scores with observed results, using the central forecast for men’s Tests. Model settings were selected using historical results. Past accuracy may not carry over to future matches.</p>
 </details>
 <details><summary>Sources, coverage and limitations</summary>
 <p>Snapshot compiled 16 December 2026. Fixtures and ratings do not refresh automatically. Future forecasts use current ratings and do not simulate intervening tours. Dates and provisional series can change.</p>
@@ -100,6 +101,6 @@ summary{font-weight:600;padding:5px 0}details p,details li{max-width:95ch}.histo
 </details>
 </section>
 </main>
-<script type="module" src="./app.mjs?v=1"></script>
+<script type="module" src="./app.mjs?v=2"></script>
 </body>
 </html>

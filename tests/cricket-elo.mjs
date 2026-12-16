@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {units, replay, probabilities, distribution} from '../cricket_ELO/elo.mjs';
+import {units, replay, probabilities, distribution, presets, predict} from '../cricket_ELO/elo.mjs';
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9, a+' versus '+b);
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 for (const n of [1,2,3,4,5,6]) {
@@ -49,3 +49,47 @@ for (const [code,count,home] of [['mt',2650,90],['wt',154,0],['bbl',686,30],['wb
   for (let h=0; h<=200; h+=10) assert.ok(replay(rows,{...config,home:h}).mse>=mse-1e-10);
   console.log(code,count,rows.length,mse);
 }
+
+// Regression checks against the independently replayed research data.
+for (const [key,expected] of Object.entries({mt:.14445474881806275,wt:.0933058041111152,bbl:.24436292904761056,wbbl:.2464874711340875})) {
+  const data=JSON.parse(readFileSync(new URL('../cricket_ELO/'+key+'.json',import.meta.url)));
+  const settings=presets[key], rows=units(data,key.endsWith('t'));
+  const run=replay(rows,settings);
+  near(run.mse,expected);
+  if (key==='mt') {
+    assert.equal(run.teams.get('Bangladesh').path[0],1000);
+    assert.equal(run.teams.get('England').path[0],1500);
+    assert.equal(run.history.filter(r=>r.open).length,1);
+    const season=run.history.filter(r=>r.date>='2000' && r.date<'2025');
+    let loss=0;
+    for (const r of season) {
+      const mock={assess:()=>r};
+      const out=predict(mock,settings,{n:sum(r.record)});
+      loss-=Math.log(out.scores.find(x=>x.key===r.record.join('-')).prob);
+    }
+    assert.equal(season.length,426);
+    assert.equal((loss/season.length).toFixed(7),'1.6352039');
+  }
+  if (settings.model==='bash') {
+    const games=run.history.filter(r=>r.group.slice(0,4)>=(key==='bbl'?'2014':'2018') &&
+      !(key==='bbl' && r.group.startsWith('2026')) && [r.a,r.b].includes(r.win));
+    assert.equal(games.length,key==='bbl'?567:451);
+    assert.equal(games.filter(r=>(r.p[0]>=.5?r.a:r.b)===r.win).length,key==='bbl'?343:273);
+  }
+  for (const f of data.fixtures.filter(f=>f.n && ![f.a,f.b].includes('TBD'))) {
+    const record=f.group?rows.find(r=>r.group===f.group).record:[0,0,0];
+    const out=predict(run,settings,f,record);
+    near(sum(out.odds),1);
+    near(sum(out.scores.map(t=>t.prob)),1);
+    assert.ok(out.scores.every(t=>t.key.split('-').every((x,j)=>Number(x)>=record[j])));
+  }
+}
+const fixture={a:'A',b:'B',neutral:true,n:1};
+const sample=units({matches:['2024-11-01','2024-11-02','2024-11-03','2024-11-04','2025-11-01'].map(date=>({...fixture,date,group:date.slice(0,4),win:'A'})),fixtures:[]},false);
+const first=replay(sample.slice(0,4),presets.wbbl);
+near(first.history[0].change,30);
+near(first.history[3].change,30*(1-first.history[3].p[0]));
+const next=predict(first,presets.wbbl,{...fixture,nextSeason:true});
+near(next.gap,predict(first,presets.wbbl,fixture).gap*.25);
+near(replay(sample,presets.wbbl).history.at(-1).p[0],next.p[0]);
+console.log('Published model regressions passed');
