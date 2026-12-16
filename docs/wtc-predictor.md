@@ -14,6 +14,10 @@ Series 1–20 (England v India through Pakistan v Sri Lanka) have fixed historic
 
 Projected W–D sums each team's projected series wins and draws after subtracting Tests already played. The final percentage adds those points to the current net total and divides by the points available across the entire cycle. Changing or resetting picks updates this column. Filtering series never changes the calculation.
 
+## Browser caching
+
+The public domain can cache JavaScript for four hours while immediately revalidating HTML. After changing predictor scripts, run `node scripts/wtc-assets.mjs --write` from the repo root. Commit the updated HTML alongside the scripts. The script hashes each JavaScript file to keep its URL in sync on both pages. Run `node tests/wtc.mjs` to check the versions before deploying. Verify that all nine standings rows have the same number of cells as the header and that the historical picks appear with old browser settings.
+
 ## Returning to the PC
 
 From the existing repository, inspect first. These commands leave local working files alone.
