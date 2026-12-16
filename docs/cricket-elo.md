@@ -1,0 +1,17 @@
+# Cricket Elo handover
+
+The standalone page lives at /cricket_ELO/ and is linked from the WTC predictor. Nothing in the WTC scoring or tipping model depends on these ratings. The December 16, 2026 snapshot is static. No visitor request contacts a cricket data provider.
+
+## Files and maintenance
+
+The browser loads one competition at a time. Each of mt.json, wt.json, bbl.json and wbbl.json contains matches and fixtures. Keep match rows in chronological order, one per line, with a consistent first team across each Test series. The first team is the host or nominal host. A neutral flag sets the temporary advantage to zero. Dates are start dates. Grounds use historical names and are not canonical venue identifiers.
+
+For a new Test series use a unique group value. If it is underway, retain its fixture with the same group and the full number of Tests in n. Each finished Test belongs in matches. Remove the fixture once complete so Elo updates once. For Big Bash, group is the season and every match updates independently. Remove played fixtures and update playoff pairings as they become known. The win field is the winning team, D for draw or tie, or a dash for no result. Innings store pairs of batting team and runs/wickets strings with d for declared where available. No-results can have incomplete or absent scores. Score strings and margins are for inspection only. Check rain rules, forfeitures, follow-ons, abandoned matches and tiebreaks before using them as model features.
+
+Data sources are indexed in cricket_ELO/sources.txt. Men's Test results and series codes came from HowSTAT match lists, with missing innings taken from scorecards. Abhijeet's historical innings file and Cricsheet were joined by date and unordered team pair. Women's Test tour scorecards and Cricsheet were reconciled against national match totals. The 1990 Hagley Oval Test has month precision because the tour record repeats a date. Big Bash season scorecards supply the fixtures and results, including matches without ball-by-ball files. Cricsheet supplied innings and winner checks where available. Australian score notation was converted to runs first. The home team for shared, festival and relocated fixtures is an approximation based on ground locality and designated hosts. A neutral flag is used for known neutral Tests and ambiguous club fixtures. Verify these labels before fitting regional or venue effects.
+
+Use the PC sync instructions in wtc-predictor.md before editing. Run node tests/cricket-elo.mjs and node tests/wtc.mjs. Update counts, fixture notes, snapshot labels and cache versions in app.mjs and index.html with any new release. Change the module URL in app.mjs when elo.mjs changes. Verify all four competitions on the published site. Keep source downloads and working files outside the public deployment.
+
+## Baseline
+
+Elo starts at 1500. K is 40 per completed Test series, averaging points earned from individual Tests, or 24 per decided Big Bash game. The Davidson model assumes a draw chance at equal adjusted strength of 30% for men and 55% for women. Big Bash forecasts condition on a result. The non-negative home bonus minimises historical match score mean squared error over 0 to 200 in increments of 10. This is a fit to the full archive. Validate future extensions on held-out seasons before adopting them. No adjustments for inactivity, margin, pitch, travel or regional familiarity are made.
