@@ -1,3 +1,4 @@
+import "../scripts/wtc-assets.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import qualification from "../wtc-predictor/qualification.js";
