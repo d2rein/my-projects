@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../wtc-predictor/", import.meta.url);
-for (const name of ["index.html", "odds.html"]) {
+for (const name of ["index.html", "odds.html", "tipping.html"]) {
   const file = new URL(name, root);
   const html = readFileSync(file, "utf8");
   const updated = html.replace(/src="\.\/([\w.-]+\.js)(?:\?v=\w+)?"/g, (_, script) => {

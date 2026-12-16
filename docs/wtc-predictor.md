@@ -14,9 +14,17 @@ Series 1–20 (England v India through Pakistan v Sri Lanka) have fixed historic
 
 Projected W–D sums each team's projected series wins and draws after subtracting Tests already played. The final percentage adds those points to the current net total and divides by the points available across the entire cycle. Changing or resetting picks updates this column. Filtering series never changes the calculation.
 
+## Tipping competition
+
+Open `/wtc-predictor/tipping.html` in the browser with your predictor categories. On first use it takes a snapshot of the most likely full series scores for the Monte Carlo entrant. This is separate from the changing projected finish. The projection keeps completed Tests and uses current predictor preferences for the rest. The comparison includes retrospective entries by default. The on-time view excludes both late ladders and any late or unverified series.
+
+A valid manual score is saved automatically. A series closes at midnight in the host country on the first scheduled day. Future dates come from the current schedule or the feed’s first five-day Test range. A dated entry saved before the deadline locks when play starts. Historical entries are comparisons only. These controls use browser time and local storage, with no server enforcement. Ranking ignores deductions and uses series wins, away percentage and then team code to break ties.
+
+Browser data is separate from Git. Before switching machines or clearing site data, use Export tips to save both entries as JSON. Import the file on the PC. Export any existing PC entries first. Keep backups outside the repository and public deploy folder. The main predictor’s categories stay local to its browser. Test with `node tests/wtc-tipping.mjs` and `node tests/wtc.mjs` before publishing.
+
 ## Browser caching
 
-The public domain can cache JavaScript for four hours while immediately revalidating HTML. After changing predictor scripts, run `node scripts/wtc-assets.mjs --write` from the repo root. Commit the updated HTML alongside the scripts. The script hashes each JavaScript file to keep its URL in sync on both pages. Run `node tests/wtc.mjs` to check the versions before deploying. Verify that all nine standings rows have the same number of cells as the header and that the historical picks appear with old browser settings.
+The public domain can cache JavaScript for four hours while immediately revalidating HTML. After changing predictor scripts, run `node scripts/wtc-assets.mjs --write` from the repo root. Commit the updated HTML alongside the scripts. The script hashes each JavaScript file to keep its URL in sync on all predictor pages. Run `node tests/wtc.mjs` to check the versions before deploying. Verify that all nine standings rows have the same number of cells as the header and that the historical picks appear with old browser settings.
 
 ## Returning to the PC
 
