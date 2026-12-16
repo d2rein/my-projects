@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WTC Tipping Competition · 2025–27</title>
+<style>
+*{box-sizing:border-box}
+:root{--green:#183f2f;--muted:#56685d;--line:#dadfd3;--cream:#fffcf4;--gold:#f6dc8f;--mint:#e5f1df}
+body{margin:0;color:#1a3026;background:linear-gradient(135deg,#e4e7d6,#f8f2e3 45%,#eee6d6);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:18px}
+header,section{border-radius:19px;padding:20px 22px;margin-bottom:16px;background:var(--cream);box-shadow:0 5px 24px #183f2f0b}
+header{background:linear-gradient(120deg,#143e2d,#345f46);color:#fff9ec}
+header a{color:inherit}header p{margin-bottom:0;color:#e4efdf}
+h1,h2,h3{margin:0;font:normal 1.65rem/1.2 Georgia,serif}
+h1{font-size:clamp(2rem,4vw,3.2rem);margin-top:14px}
+h3{font-size:1.28rem;margin:15px 0 6px}
+p{margin:7px 0 12px}
+small,.note{color:var(--muted);font-size:.84rem}
+.eyebrow,th{font-size:.71rem;letter-spacing:.085em;text-transform:uppercase;font-weight:700}
+.eyebrow{color:var(--gold)}
+.bar,.buttons{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.bar{justify-content:space-between}
+button,select,.button{cursor:pointer;background:#fffef9;color:var(--green);border:1px solid #b9c6b9;border-radius:9px;padding:8px 11px;font:600 .82rem system-ui}
+button:hover,.button:hover,select:hover{background:var(--mint)}
+button:disabled{opacity:.3;cursor:default}
+.primary,button[aria-pressed=true]{background:var(--green);color:white}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b16a18;outline-offset:2px}
+.shell{overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.87rem;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--line)}
+th{background:#edf0e6;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#f3f5eb}
+#scores td:last-child,#scores th:last-child{background:var(--mint);font-weight:700;color:var(--green)}
+#scores td:last-child{font:700 1.55rem Georgia}
+#scores td:first-child{font:bold 1.07rem Georgia}
+#lead{font-weight:650;color:var(--green)}
+#save{overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:16px;align-items:start}
+.grid section{min-width:0;padding:16px}
+#fixtures td,#standings td{padding:7px 6px}
+#fixtures th,#standings th{padding:9px 6px;letter-spacing:.035em}
+#fixtures small{display:block;font-size:.73rem}
+.tip{display:inline-flex;gap:3px}
+.tip select{padding:5px 2px;width:37px;font-size:.9rem}
+.up,.positive{color:#1b6c37}
+.down,.negative{color:#ac342b}
+.move{font-size:1rem;padding:3px 8px}
+#standings tr:nth-child(-n+2){background:var(--mint)}
+
+#rules{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+progress{width:100%;height:7px;accent-color:var(--green)}
+label{font-size:.86rem}
+#save.error{color:#a12d21}
+#comparison td:first-child,#standings td:first-child{font-weight:650}
+@media(min-width:1250px){.grid>section:last-child{position:sticky;top:10px}}
+@media(max-width:1249px){.grid{grid-template-columns:1fr}}
+@media(max-width:680px){main{padding:7px}section,header,.grid section{padding:13px;border-radius:14px}th,td{padding:8px 6px}.grid{gap:0}.shell table{font-size:.8rem}#fixtures td:first-child,#scores td:first-child{position:sticky;left:0;background:var(--cream)}#scores td:first-child{font-size:.9rem}.bar{gap:10px}#fixtures small{font-size:.69rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="bar"><span class="eyebrow">World Test Championship · 2025–27</span><a href="./">← Back to predictor</a></div>
+  <h1>Tipping competition</h1>
+  <p id="source">Loading results…</p>
+</header>
+<section>
+  <div class="bar"><h2>Scoreboard</h2><div class="buttons">
+    <select id="scenario" aria-label="Scoring scenario"><option value="current">As it stands</option><option value="ladder">Earned + projected ladder</option><option value="projected">Projected finish</option><option value="earned">Confirmed results only</option></select>
+    <label><input type="checkbox" id="strict"> On-time entries only</label>
+  </div></div>
+  <p id="explanation" class="note"></p>
+  <div class="shell"><table id="scores"><thead><tr><th>Entrant</th><th>Tests &amp; series</th><th>Exact series</th><th>Positions</th><th>Finalists</th><th>Total</th></tr></thead><tbody></tbody></table></div>
+  <p id="lead" aria-live="polite"></p>
+  <div class="bar"><span class="note" id="eligibility"></span><div class="buttons"><button id="export">Export tips</button><button id="import">Import tips</button><input hidden type="file" id="file" accept=".json"></div></div>
+  <p class="note" id="save" role="status"></p>
+  <details id="rules"><summary>Scoring, deadlines and projections</summary>
+    <p>Each matched Test outcome earns 1 point in any order. A completed series adds 1 for the correct winner or drawn series and 2 more for an exact score. Exact scores break overall points ties. Equal exact counts share the lead.</p>
+    <p>Each ladder position earns 5 points if exact, 3 if one place away and 1 if two away. Both finalists in either order add 5. All ladders ignore deductions. The competition is local to this browser and works on the honour system. Equal points percentages use series wins, then away percentage, then team code for unresolved ties.</p>
+    <p>Series entries close at the start of the first scheduled match day in the host country. Before then, saving a valid score submits it automatically. The ladder deadline was before the cycle began on 17 June 2025. Historical entries are for comparison. The on-time view excludes late entries and unverified deadlines. Times use this device’s clock.</p>
+    <p>Monte Carlo starts with the predictor’s most likely full-series scores for your saved categories. Its tips are saved separately so later results and changes to the predictor cannot rewrite them. The projected finish uses the latest actual results plus the predictor’s most likely remaining scores.</p>
+  </details>
+</section>
+<div class="grid">
+<section>
+  <div class="bar"><h2>Series tips</h2><select id="filter" aria-label="Filter series"><option value="all">All series</option><option value="missing">Missing my tip</option><option value="open">Upcoming</option><option value="played">Started</option></select></div>
+  <p class="note">Enter the home team’s wins, draws and losses. Choose any two and the third fills in. Points below use completed Tests.</p>
+  <div class="bar"><b id="progress"></b><span class="note">MC = Monte Carlo</span></div>
+  <progress id="meter" max="27" value="0"></progress>
+  <div class="shell"><table id="fixtures"><thead><tr><th>Series</th><th>Tests</th><th>My W–D–L</th><th>MC tip</th><th>Actual</th><th>Me</th><th>MC</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">To clear an editable score, choose the dash. Late tips are marked retrospective. Times and tips are saved in this browser. Export a copy to move them to another device.</p>
+</section>
+<section>
+  <div class="bar"><h2>Tipped ladder</h2><select id="entrant" aria-label="Ladder entrant"><option value="me">My tips</option><option value="mc">Monte Carlo</option></select></div>
+  <p class="note" id="ladder-note"></p>
+  <div class="buttons"><button id="auto">As per series tips</button><button id="manual">Manually adjust</button></div>
+  <div class="shell"><table id="standings"><thead><tr><th>Team</th><th>W–D–L</th><th>Pts</th><th>Pct</th><th>Move</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Arrows show movement from the order calculated from series tips. The first two teams are your tipped finalists.</p>
+  <h3>Indicative ladders</h3>
+  <p class="note">Ranks ignore points deductions. The forecast follows the main predictor. Points in brackets are position points for the selected entrant.</p>
+  <div class="shell"><table id="comparison"><thead><tr><th>Rank</th><th>As it stands</th><th>Projected</th></tr></thead><tbody></tbody></table></div>
+</section>
+</div>
+</main>
+<script src="./data.js?v=d226f29cea59"></script>
+<script src="./model.js?v=2022feefc799"></script>
+<script src="./tipping-model.js?v=8963a6d5418e"></script>
+<script src="./tipping.js?v=cbf7fb57edb2"></script>
+</body>
+</html>
