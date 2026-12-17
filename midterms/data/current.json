@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-12-16T09:05:33.082Z",
-  "snapshotDate": "2026-12-16",
+  "fetchedAt": "2026-12-17T01:16:22.801Z",
+  "snapshotDate": "2026-12-17",
   "asOf": "2026-11-03",
   "headline": {
     "source": "FiftyPlusOne",
@@ -16336,7 +16336,7 @@
     }
   ],
   "ratings": {
-    "fetchedAt": "2026-12-16T09:05:33.080Z",
+    "fetchedAt": "2026-12-17T01:16:22.800Z",
     "sourceUrls": {
       "cookHouse": "https://www.cookpolitical.com/ratings/house-race-ratings",
       "cookSenate": "https://www.cookpolitical.com/ratings/senate-race-ratings",
@@ -428844,6 +428844,18 @@
         "disapprove_estimate": 62.3,
         "disapprove_hi": 63.3,
         "disapprove_lo": 61.2
+      },
+      {
+        "end_date": "2026-12-16",
+        "politician": "Donald Trump",
+        "polltype": "potus-approve",
+        "subgroup": "All polls",
+        "approve_estimate": 34.4,
+        "approve_hi": 35.5,
+        "approve_lo": 33.4,
+        "disapprove_estimate": 62.3,
+        "disapprove_hi": 63.3,
+        "disapprove_lo": 61.3
       }
     ]
   },
@@ -435554,6 +435566,28 @@
         "source_grade": "A",
         "licence": "Figures as published by the pollster; cite the source",
         "net_approval": -24
+      },
+      {
+        "poll_id": 1001833,
+        "race": "US",
+        "kind": "Approval",
+        "stage": "approval",
+        "pollster": "Quinnipiac University",
+        "pollster_code": "QUINNIPIAC",
+        "sponsor": null,
+        "partisan": null,
+        "fieldwork_start": "2026-12-10T00:00:00",
+        "fieldwork_end": "2026-12-14T00:00:00",
+        "population": "RV",
+        "sample": 1054,
+        "question": "Donald Trump job approval",
+        "figures": "APPROVE (APPROVE) 37; DISAPPROVE (DISAPPROVE) 57",
+        "margin": null,
+        "adjusted_margin": null,
+        "source_url": "https://poll.qu.edu/poll-release?releaseid=3973",
+        "source_grade": "A",
+        "licence": "Figures as published by the pollster; cite the source",
+        "net_approval": -20
       }
     ]
   },
