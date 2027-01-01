@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": "2026-12-31T00:50:45.038Z",
-  "snapshotDate": "2026-12-31",
+  "fetchedAt": "2027-01-01T01:07:46.471Z",
+  "snapshotDate": "2027-01-01",
   "asOf": "2026-11-03",
   "headline": {
     "source": "FiftyPlusOne",
@@ -16336,7 +16336,7 @@
     }
   ],
   "ratings": {
-    "fetchedAt": "2026-12-31T00:50:28.398Z",
+    "fetchedAt": "2027-01-01T01:07:30.219Z",
     "sourceUrls": {
       "cookHouse": "https://www.cookpolitical.com/ratings/house-race-ratings",
       "cookSenate": "https://www.cookpolitical.com/ratings/senate-race-ratings",
@@ -428153,6 +428153,18 @@
         "disapprove_estimate": 62.7,
         "disapprove_hi": 64,
         "disapprove_lo": 61.5
+      },
+      {
+        "end_date": "2026-12-31",
+        "politician": "Donald Trump",
+        "polltype": "potus-approve",
+        "subgroup": "All polls",
+        "approve_estimate": 33.7,
+        "approve_hi": 34.8,
+        "approve_lo": 32.4,
+        "disapprove_estimate": 63,
+        "disapprove_hi": 64.3,
+        "disapprove_lo": 61.8
       }
     ]
   },
@@ -435655,6 +435667,28 @@
         "source_grade": "C",
         "licence": "CC BY-SA 4.0 (figures from Wikipedia)",
         "net_approval": -26
+      },
+      {
+        "poll_id": 1001966,
+        "race": "US",
+        "kind": "Approval",
+        "stage": "approval",
+        "pollster": "RMG Research",
+        "pollster_code": "RMG",
+        "sponsor": "Napolitan Institute",
+        "partisan": null,
+        "fieldwork_start": "2026-12-17T00:00:00",
+        "fieldwork_end": "2026-12-22T00:00:00",
+        "population": "RV",
+        "sample": 2000,
+        "question": "Donald Trump job approval",
+        "figures": "APPROVE (APPROVE) 42; DISAPPROVE (DISAPPROVE) 55",
+        "margin": null,
+        "adjusted_margin": null,
+        "source_url": "https://napolitannews.org/assets/pdfs/6b36aa5e1b65d-gcm26-1221-toplines-trump-job-approval.pdf",
+        "source_grade": "A",
+        "licence": "Figures as published by the pollster; cite the source",
+        "net_approval": -13
       },
       {
         "poll_id": 1001945,
